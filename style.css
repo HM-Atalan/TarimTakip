@@ -313,31 +313,30 @@ label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;font-wei
 
 @keyframes dl{0%,80%,100%{opacity:.3}40%{opacity:1}}
 
-
-/* ── TARIMSAL PİYASA ── */
-.market-card{min-width:0}
-.market-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.market-note{font-size:10px;color:var(--text3);line-height:1.45}
-.market-source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin:8px 0 12px}
-.market-source{border:1px solid var(--bdr);border-radius:var(--r);padding:10px;background:var(--bg2);min-width:0}
-.market-source-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px}
-.market-source-name{font-size:12px;font-weight:700}
-.market-status{font-size:10px;border-radius:20px;padding:2px 7px;background:var(--bg3);color:var(--text2);white-space:nowrap}
-.market-status.ok{background:var(--gbg);color:var(--green2)}
-.market-status.err{background:var(--rbg);color:var(--red)}
-.market-status.partial{background:var(--abg);color:var(--amber)}
-.market-source-meta{font-size:10px;color:var(--text3);line-height:1.5}
-.market-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
-.market-product{border:1px solid var(--bdr);border-radius:var(--r);padding:10px;background:var(--bg3);min-width:0}
-.market-product-title{font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px}
-.market-product-source{border-top:1px solid var(--bdr);padding-top:6px;margin-top:6px}
-.market-product-source:first-of-type{border-top:0;padding-top:0;margin-top:0}
-.market-source-line{display:flex;justify-content:space-between;gap:8px;font-size:11px;align-items:flex-start}
-.market-price-value{font-weight:800;color:var(--green2);text-align:right;white-space:nowrap}
-.market-price-sub{font-size:10px;color:var(--text3);text-align:right;margin-top:2px}
-.market-empty{font-size:12px;color:var(--text3);padding:12px;background:var(--bg3);border-radius:var(--r)}
-.market-section-title{font-size:11px;font-weight:700;color:var(--text2);margin:12px 0 7px}
-.market-loading{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text3);padding:12px}
-.market-error{font-size:11px;color:var(--red);line-height:1.5}
-.market-stale{color:var(--amber)}
-@media(max-width:768px){.market-source-grid,.market-products{grid-template-columns:1fr}}
+/* ── MARKET / HAL FİYATLARI ── */
+.market-meta{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;margin-bottom:12px;font-size:10px;color:var(--text3)}
+.market-source-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:7px;font-size:10px;font-weight:700;white-space:nowrap}
+.market-source-ok{background:var(--gbg);color:var(--green2)}
+.market-source-pending{background:var(--abg);color:var(--amber)}
+.market-source-error{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--red);border-radius:var(--r);background:var(--rbg);color:var(--red);font-size:12px;line-height:1.5}
+.market-section{margin-top:13px}
+.market-section:first-of-type{margin-top:0}
+.market-section-title{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px}
+.market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
+.market-item{min-width:0;padding:10px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--bg3)}
+.market-name{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.market-name small{display:inline-block;font-size:10px;font-weight:400;color:var(--text3)}
+.market-price{font-size:15px;font-weight:800;color:var(--green2);margin-top:5px;font-variant-numeric:tabular-nums}
+.market-unit{font-size:10px;color:var(--text3)}
+.market-match-note{margin-top:6px;padding-top:5px;border-top:1px solid var(--bdr);font-size:9px;line-height:1.35;color:var(--amber)}
+.market-empty-note{padding:10px 12px;border:1px dashed var(--bdr2);border-radius:var(--r);font-size:11px;line-height:1.5;color:var(--text3)}
+.market-comparison{padding-top:10px;border-top:1px solid var(--bdr)}
+.market-source-list{display:grid;gap:6px}
+.market-source-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--bg2)}
+.market-source-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.market-source-row strong{font-size:11px;font-weight:650}
+.market-source-row small{font-size:10px;color:var(--text3)}
+.market-footnote{margin-top:11px;font-size:10px;line-height:1.5;color:var(--text3)}
+.market-footnote a{color:var(--green2);text-decoration:none}
+.market-footnote a:hover{text-decoration:underline}
+@media(max-width:480px){.market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.market-item{padding:8px}.market-price{font-size:14px}.market-source-row{align-items:flex-start;flex-direction:column;gap:6px}}

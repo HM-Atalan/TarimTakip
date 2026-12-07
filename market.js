@@ -1,291 +1,284 @@
 /* ============================================================
- * TarımTakip – Piyasa fiyatları
- * Kaynaklar: Antalya BB, İzmir BB, TOBB, HKS/TZOB (tarim.ai derlemesi)
- * CROPS tek ürün kataloğudur. Kaynaklar farklı fiyat türleriyle ayrı tutulur.
- * ============================================================ */
-(() => {
-  "use strict";
+   market.js – TarımTakip piyasa fiyatları
+   Ürün kataloğu: cropData.js içindeki window.CROPS
+   Aktif kaynak: İzmir Büyükşehir Belediyesi açık hal fiyatı API'si
+   Antalya ve HKS adaptörleri doğrulanmış veri uç noktaları
+   sağlanana kadar bilinçli olarak pasif tutulur.
+   ============================================================ */
 
-  const DATA_URL = new URL("data/market-prices.json", document.baseURI);
-  const CACHE_KEY = "tt_market_cache_v2";
-  const CACHE_TTL = 30 * 60 * 1000;
-  const MAX_AGE_DAYS = 7;
+window.MARKET_CACHE = window.MARKET_CACHE || {
+  items: null, date: null, fetchedAt: 0, error: null
+};
 
-  window.MARKET_CACHE = window.MARKET_CACHE || { data: null, fetchedAt: 0, error: null };
+window.MARKET_SOURCE_STATUS = {
+  izmir: { name: 'İzmir Büyükşehir Belediyesi', state: 'active', priceType: 'Günlük min.–maks.' },
+  antalya: { name: 'Antalya Büyükşehir Belediyesi', state: 'pending', priceType: 'Günlük min.–maks.' },
+  hks: { name: 'Ticaret Bakanlığı HKS', state: 'pending', priceType: 'Ortalama fiyat / işlem hacmi' }
+};
 
-  const norm = value => String(value ?? "")
-    .toLocaleUpperCase("tr-TR")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/İ/g, "I")
-    .replace(/ı/g, "I")
-    .replace(/[^A-Z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
+/* Türkçe karakter, noktalama ve boşlukları standartlaştırır. */
+window.marketNorm = value => String(value ?? '')
+  .toLocaleUpperCase('tr-TR')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/İ/g, 'I')
+  .replace(/ı/g, 'I')
+  .replace(/[^A-Z0-9 ]/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
 
-  const escapeHTML = value => {
-    if (typeof window.esc === "function") return window.esc(String(value ?? ""));
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-    }[c]));
-  };
+/* Kaynaklarda farklı kullanılan adlar için kontrollü eş anlamlılar.
+   Ana ürün listesi değildir; esas katalog her zaman CROPS'tur. */
+window.MARKET_SYNONYMS = {
+  HIYAR: 'SALATALIK',
+  SALATALIK: 'SALATALIK',
+  'KIRMIZI DOMATES': 'DOMATES'
+};
 
-  const cropEntries = () => {
-    // cropData.js declares `const CROPS` (global lexical binding), not window.CROPS.
-    const catalog = window.CROPS || (typeof CROPS !== "undefined" ? CROPS : {});
-    const out = [];
-    Object.entries(catalog).forEach(([category, values]) => {
-      if (!Array.isArray(values)) return;
-      values.forEach(label => out.push({ label: String(label), category }));
-    });
-    return out;
-  };
-
-  // Yalnızca gerçek eş anlamlılar; çeşit adlarını silen genel alias kullanılmaz.
-  const SYNONYMS = {
-    "HIYAR": ["SALATALIK"],
-    "SALATALIK": ["HIYAR"],
-    "MISIR": ["MISIR DANE"],
-    "ZEYTIN YAGLIK": ["ZEYTIN"],
-    "ZEYTIN SOFRALIK": ["ZEYTIN"]
-  };
-
-  const baseName = value => {
-    const n = norm(value);
-    return n
-      .replace(/^SERA /, "")
-      .replace(/\s*\([^)]*\)\s*/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  };
-
-  const safeMatch = (cropLabel, marketName) => {
-    const a = norm(cropLabel);
-    const b = norm(marketName);
-    if (!a || !b) return false;
-    if (a === b) return true;
-
-    // norm() parantezleri temizlediği için çeşit bilgisini ham etiketten al.
-    // Kaynakta çeşit adı açıkça yoksa çeşide özel tarlaya genel fiyat eşleştirme.
-    const rawVariety = String(cropLabel ?? "").match(/\(([^)]+)\)/)?.[1];
-    if (rawVariety) {
-      const v = norm(rawVariety);
-      if (!v || !b.includes(v)) return false;
+window.extractMarketArray = body => {
+  if (Array.isArray(body)) return body;
+  if (!body || typeof body !== 'object') return [];
+  const queue = [body];
+  const visited = new Set();
+  while (queue.length) {
+    const current = queue.shift();
+    if (!current || typeof current !== 'object' || visited.has(current)) continue;
+    visited.add(current);
+    if (Array.isArray(current)) {
+      if (current.some(item => item && (item.MalAdi || item.malAdi || item.mal_adi))) return current;
+      current.forEach(value => { if (value && typeof value === 'object') queue.push(value); });
+      continue;
     }
+    Object.values(current).forEach(value => { if (value && typeof value === 'object') queue.push(value); });
+  }
+  return [];
+};
 
-    const aBase = baseName(a);
-    const bBase = baseName(b);
-    if (aBase === bBase) return true;
+/* API fiyatları bazen string ve virgüllü ondalık gelebilir. */
+window.marketNumber = value => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (value === null || value === undefined || value === '') return null;
+  let text = String(value).trim().replace(/\s/g, '');
+  if (!text) return null;
+  if (text.includes(',') && text.includes('.')) {
+    text = text.lastIndexOf(',') > text.lastIndexOf('.')
+      ? text.replace(/\./g, '').replace(',', '.')
+      : text.replace(/,/g, '');
+  } else if (text.includes(',')) {
+    text = text.replace(',', '.');
+  }
+  const number = Number(text);
+  return Number.isFinite(number) ? number : null;
+};
 
-    const aliases = SYNONYMS[a] || SYNONYMS[aBase] || [];
-    if (aliases.some(x => b === norm(x) || baseName(b) === norm(x))) return true;
-
-    // Yalnızca tam kelime dizisi eşleşmesi. Kısa alt dizgilerle eşleştirme yok.
-    const wordsA = aBase.split(" ").filter(Boolean);
-    const wordsB = bBase.split(" ").filter(Boolean);
-    if (!wordsA.length || !wordsB.length) return false;
-    return wordsA.length === wordsB.length && wordsA.every((w, i) => w === wordsB[i]);
+window.normalizeMarketItem = item => {
+  const name = String(item?.MalAdi ?? item?.malAdi ?? item?.mal_adi ?? item?.name ?? '').trim();
+  const type = String(item?.MalTipAdi ?? item?.malTipAdi ?? item?.mal_tip_adi ?? item?.type ?? '').trim();
+  const unit = String(item?.Birim ?? item?.birim ?? item?.unit ?? 'Kg').trim() || 'Kg';
+  const min = window.marketNumber(item?.AsgariUcret ?? item?.asgariUcret ?? item?.asgari_ucret ?? item?.min);
+  const max = window.marketNumber(item?.AzamiUcret ?? item?.azamiUcret ?? item?.azami_ucret ?? item?.max);
+  if (!name || min === null || max === null || min <= 0 || max <= 0 || max < min) return null;
+  return {
+    id: `${window.marketNorm(name)}|${window.marketNorm(type)}|${window.marketNorm(unit)}`,
+    name, type, unit, min, max,
+    source: 'izmir', sourceName: window.MARKET_SOURCE_STATUS.izmir.name,
+    priceType: 'min-max'
   };
+};
 
-  const registeredCrops = () => {
-    const fields = Array.isArray(window.DB?.fields) ? window.DB.fields : [];
-    const catalog = cropEntries();
-    const selected = [];
-    const seen = new Set();
+window.fetchMarketPrices = async (force = false) => {
+  const cache = window.MARKET_CACHE;
+  const ttl = 60 * 60 * 1000;
+  if (!force && Array.isArray(cache.items) && Date.now() - cache.fetchedAt < ttl) return cache;
 
-    fields.forEach(field => {
-      if (!field?.crop) return;
-      const cropNorm = norm(field.crop);
-      const entry = catalog.find(x => norm(x.label) === cropNorm);
-      const label = entry?.label || String(field.crop);
-      const key = norm(label);
-      if (!seen.has(key)) {
-        seen.add(key);
-        selected.push({ label, category: entry?.category || "diğer", fieldNames: [field.name].filter(Boolean) });
-      } else {
-        const existing = selected.find(x => norm(x.label) === key);
-        if (existing && field.name && !existing.fieldNames.includes(field.name)) existing.fieldNames.push(field.name);
+  let lastError = null;
+  for (let offset = 0; offset < 10; offset++) {
+    const date = new Date();
+    date.setDate(date.getDate() - offset);
+    const dateKey = window.dateKey(date);
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeout = controller ? setTimeout(() => controller.abort(), 12000) : null;
+      let response;
+      try {
+        response = await fetch(
+          `https://openapi.izmir.bel.tr/api/ibb/halfiyatlari/sebzemeyve/${encodeURIComponent(dateKey)}`,
+          { method: 'GET', headers: { Accept: 'application/json' }, signal: controller?.signal }
+        );
+      } finally {
+        if (timeout) clearTimeout(timeout);
       }
+      if (!response.ok) {
+        lastError = new Error(`İzmir API HTTP ${response.status}`);
+        continue;
+      }
+      const body = await response.json();
+      const items = window.extractMarketArray(body)
+        .map(window.normalizeMarketItem)
+        .filter(Boolean);
+      if (items.length) {
+        window.MARKET_CACHE = {
+          items, date: dateKey, fetchedAt: Date.now(), error: null
+        };
+        return window.MARKET_CACHE;
+      }
+    } catch (error) {
+      lastError = error;
+      if (error?.name === 'AbortError') lastError = new Error('İzmir fiyat servisi zaman aşımına uğradı.');
+    }
+  }
+
+  window.MARKET_CACHE = {
+    items: null, date: null, fetchedAt: Date.now(),
+    error: lastError || new Error('Son 10 gün içinde yayımlanmış fiyat verisi bulunamadı.')
+  };
+  return window.MARKET_CACHE;
+};
+
+/* CROPS kategorilerinden tekil ürün kataloğu üretir. */
+window.getMarketCropCatalog = () => {
+  const source = window.CROPS || {};
+  const catalog = [];
+  const seen = new Set();
+  Object.entries(source).forEach(([category, names]) => {
+    if (!Array.isArray(names)) return;
+    names.forEach(name => {
+      const label = String(name ?? '').trim();
+      const key = window.marketNorm(label);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      catalog.push({ label, key, category });
     });
-    return selected;
-  };
+  });
+  return catalog;
+};
 
-  const productForRecord = record => {
-    const candidates = cropEntries();
-    const exact = candidates.find(x => norm(x.label) === norm(record.product || record.name));
-    if (exact) return exact.label;
-    const matched = candidates.find(x => safeMatch(x.label, record.product || record.name));
-    return matched?.label || String(record.product || record.name || "Diğer");
-  };
+window.marketCanonicalKey = value => {
+  const key = window.marketNorm(value);
+  return window.MARKET_SYNONYMS[key] || key;
+};
 
-  const isRecent = date => {
-    if (!date) return false;
-    const d = new Date(`${date}T12:00:00`);
-    if (Number.isNaN(d.getTime())) return false;
-    return (Date.now() - d.getTime()) / 86400000 <= MAX_AGE_DAYS;
-  };
+/* Kaynak ürün adı ile CROPS kaydı arasında güvenli eşleşme.
+   Çeşitli ürünler (dolmalık/sivri/kapya gibi) genel ürünle eşleştirilmez. */
+window.matchMarketProduct = (marketItem, cropLabel) => {
+  const marketName = window.marketCanonicalKey(marketItem?.name || '');
+  const cropName = window.marketCanonicalKey(cropLabel || '');
+  if (!marketName || !cropName) return null;
+  if (marketName === cropName) return { level: 'exact', label: cropLabel };
 
-  const money = value => Number(value).toLocaleString("tr-TR", {
-    minimumFractionDigits: 2, maximumFractionDigits: 2
+  const marketRaw = String(marketItem?.name || '').trim();
+  const cropRaw = String(cropLabel || '').trim();
+  const marketBase = window.marketNorm(marketRaw.split('(')[0]);
+  const cropBase = window.marketNorm(cropRaw.split('(')[0]);
+  const cropHasVariety = /\([^)]*\)/.test(cropRaw);
+  const marketHasVariety = /\([^)]*\)/.test(marketRaw);
+
+  /* Genel tarla ürünü, kaynakta aynı ürünün çeşit belirtilmiş adıyla eşleşebilir.
+     Çeşitli tarla ürünü ise genel kaynak fiyatına bağlanmaz. */
+  if (!cropHasVariety && marketBase === cropBase && marketBase) {
+    return { level: marketHasVariety ? 'family' : 'exact', label: cropLabel };
+  }
+  return null;
+};
+
+window.selectMarketProducts = (items, fields = []) => {
+  const catalog = window.getMarketCropCatalog();
+  const catalogByKey = new Map(catalog.map(crop => [crop.key, crop]));
+  const registered = [];
+  const registeredKeys = new Set();
+
+  (fields || []).forEach(field => {
+    const fieldCrop = String(field?.crop ?? '').trim();
+    if (!fieldCrop) return;
+    const key = window.marketNorm(fieldCrop);
+    const crop = catalogByKey.get(key);
+    if (!crop || registeredKeys.has(crop.key)) return;
+    registeredKeys.add(crop.key);
+    const matches = (items || []).map(item => ({ item, match: window.matchMarketProduct(item, crop.label) }))
+      .filter(entry => entry.match)
+      .sort((a, b) => (a.match.level === 'exact' ? 0 : 1) - (b.match.level === 'exact' ? 0 : 1));
+    matches.forEach(({ item, match }) => registered.push({
+      ...item, cropLabel: crop.label, matchLevel: match.level
+    }));
   });
 
-  const renderSourceCard = source => {
-    const status = source.status || (source.records?.length ? "ok" : "unavailable");
-    const cls = status === "ok" ? "ok" : (status === "partial" || status === "stale") ? "partial" : "err";
-    const statusText = status === "ok" ? "Güncel veri" : status === "stale" ? "Son başarılı veri (eski)" : status === "partial" ? "Kısmi veri" : "Ulaşılamadı";
-    const count = Array.isArray(source.records) ? source.records.length : 0;
-    return `<div class="market-source">
-      <div class="market-source-head">
-        <div class="market-source-name">${escapeHTML(source.name || source.id)}</div>
-        <span class="market-status ${cls}">${statusText}</span>
-      </div>
-      <div class="market-source-meta">
-        ${escapeHTML(source.priceType || "Fiyat türü belirtilmemiş")}<br>
-        Tarih: ${escapeHTML(source.date || "—")} · ${count} kayıt
-        ${source.error ? `<div class="market-error">${escapeHTML(source.error)}</div>` : ""}
-        ${source.url ? `<a href="${escapeHTML(source.url)}" target="_blank" rel="noopener">Kaynağı aç ↗</a>` : ""}
-      </div>
-    </div>`;
-  };
-
-  const recordPrice = record => {
-    const unit = record.unit || "—";
-    if (record.min != null && record.max != null) {
-      return `<div class="market-source-line"><span>${escapeHTML(record.sourceName || record.source)}</span>
-        <span class="market-price-value">${money(record.min)}–${money(record.max)} ₺</span></div>
-        <div class="market-price-sub">/${escapeHTML(unit)} · ${escapeHTML(record.date || "—")} · Min–maks</div>`;
-    }
-    if (record.average != null) {
-      return `<div class="market-source-line"><span>${escapeHTML(record.sourceName || record.source)}</span>
-        <span class="market-price-value">${money(record.average)} ₺</span></div>
-        <div class="market-price-sub">/${escapeHTML(unit)} · ${escapeHTML(record.date || "—")} · Ortalama
-        ${record.volume != null ? ` · Hacim: ${escapeHTML(record.volume)}` : ""}</div>`;
-    }
-    if (record.producer != null || record.market != null) {
-      const producer = record.producer != null ? `${money(record.producer)} ₺` : "—";
-      const market = record.market != null ? `${money(record.market)} ₺` : "—";
-      return `<div class="market-source-line"><span>${escapeHTML(record.sourceName || record.source)}</span>
-        <span class="market-price-value">Üretici ${producer}<br>Market ${market}</span></div>
-        <div class="market-price-sub">/${escapeHTML(unit)} · ${escapeHTML(record.date || "—")} · TZOB karşılaştırması</div>`;
-    }
-    return "";
-  };
-
-  const buildProductCards = data => {
-    const allRecords = (data.sources || []).flatMap(s =>
-      (s.records || []).map(r => ({ ...r, source: s.id, sourceName: s.name, priceType: s.priceType }))
-    );
-
-    const registered = registeredCrops();
-    const priorityLabels = registered.map(x => x.label);
-
-    const chosen = [];
-    const used = new Set();
-    priorityLabels.forEach(label => {
-      const matching = allRecords.filter(r => safeMatch(label, [r.product || r.name, r.variety].filter(Boolean).join(" ")));
-      if (matching.length) {
-        const key = norm(label);
-        if (!used.has(key)) {
-          used.add(key);
-          chosen.push({ label, records: matching });
-        }
-      }
+  /* Genel görünüm yalnızca CROPS kataloğunda bulunan ürünlerden seçilir. */
+  const popularLabels = [
+    'Domates', 'Patates', 'Soğan (kuru)', 'Salatalık', 'Elma', 'Portakal',
+    'Mandalina', 'Limon', 'Üzüm', 'Karpuz', 'Kavun', 'Havuç'
+  ];
+  const general = [];
+  const generalSeen = new Set();
+  popularLabels.forEach(label => {
+    const crop = catalog.find(entry => entry.key === window.marketNorm(label));
+    if (!crop) return;
+    (items || []).forEach(item => {
+      const match = window.matchMarketProduct(item, crop.label);
+      if (!match || generalSeen.has(item.id)) return;
+      generalSeen.add(item.id);
+      general.push({ ...item, cropLabel: crop.label, matchLevel: match.level });
     });
+  });
 
-    // General market products are appended from actual source records.
-    // CROPS remains the sole field-crop catalogue; no second alias catalogue is maintained.
-    const sourceProductLabel = r => [r.product || r.name, r.variety].filter(Boolean).map(x => String(x).trim()).filter(Boolean).join(" ");
-    const generalNames = [...new Set(allRecords.map(sourceProductLabel).filter(Boolean))];
-    generalNames.forEach(sourceName => {
-      const canonical = cropEntries().find(x => safeMatch(x.label, sourceName));
-      const label = canonical?.label || sourceName;
-      const key = norm(label);
-      if (used.has(key)) return;
-      const matches = allRecords.filter(r => norm(sourceProductLabel(r)) === norm(sourceName));
-      if (matches.length) {
-        used.add(key);
-        chosen.push({ label, records: matches });
-      }
-    });
-
-    return chosen.slice(0, 24).map(item => {
-      const rows = item.records
-        .filter(r => (r.min != null && r.max != null) || r.average != null || r.producer != null || r.market != null)
-        .sort((a,b) => String(a.sourceName).localeCompare(String(b.sourceName), "tr"));
-      if (!rows.length) return "";
-      return `<div class="market-product">
-        <div class="market-product-title"><span>${escapeHTML(item.label)}</span><span class="tag tgr">${rows.length} kaynak</span></div>
-        ${rows.map(r => `<div class="market-product-source">${recordPrice(r)}</div>`).join("")}
-      </div>`;
-    }).join("");
+  return {
+    registered: registered.slice(0, 12),
+    general: general.filter(item => !registered.some(registeredItem => registeredItem.id === item.id)).slice(0, 12)
   };
+};
 
-  window.fetchMarketPrices = async (force = false) => {
-    const now = Date.now();
-    if (!force && window.MARKET_CACHE.data && now - window.MARKET_CACHE.fetchedAt < CACHE_TTL) {
-      return window.MARKET_CACHE.data;
-    }
+window.marketEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[char]));
 
-    // Last known good data is retained separately; it is never relabelled as current.
-    if (!force) {
-      try {
-        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-        if (cached?.data && now - cached.savedAt < 7 * 86400000) {
-          window.MARKET_CACHE = { data: cached.data, fetchedAt: cached.savedAt, error: null };
-        }
-      } catch (_) {}
-    }
+window.renderMarketPriceCard = item => `
+  <article class="market-item">
+    <div class="market-name">${window.marketEscape(item.name)}${item.type ? ` <small>${window.marketEscape(item.type)}</small>` : ''}</div>
+    <div class="market-price">${item.min.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}–${item.max.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺</div>
+    <div class="market-unit">/ ${window.marketEscape(item.unit)}</div>
+    ${item.matchLevel === 'family' ? '<div class="market-match-note">Ürün ailesi eşleşmesi · çeşit belirtilmemiş</div>' : ''}
+  </article>`;
 
-    try {
-      const dataUrl = new URL(DATA_URL.href);
-      dataUrl.searchParams.set("v", String(Date.now()));
-      const response = await fetch(dataUrl.href, {
-        method: "GET",
-        headers: { "Accept": "application/json" },
-        cache: "no-store"
-      });
-      if (!response.ok) throw new Error(`Piyasa servisi HTTP ${response.status}`);
-      const data = await response.json();
-      if (!data || !Array.isArray(data.sources)) throw new Error("Piyasa servisi beklenen veri biçimini döndürmedi.");
+window.renderMarketPanel = async (force = false) => {
+  const element = document.querySelector('#market-prices');
+  if (!element) return;
+  element.innerHTML = '<div class="empty"><span class="spin"></span> Güncel hal fiyatları yükleniyor…</div>';
 
-      window.MARKET_CACHE = { data, fetchedAt: now, error: null };
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data, savedAt: now })); } catch (_) {}
-      return data;
-    } catch (error) {
-      window.MARKET_CACHE.error = error;
-      if (window.MARKET_CACHE.data) return window.MARKET_CACHE.data;
-      throw error;
-    }
-  };
+  const data = await window.fetchMarketPrices(force);
+  const fields = Array.isArray(window.DB?.fields) ? window.DB.fields : [];
+  const hasRegisteredCrops = fields.some(field => String(field?.crop ?? '').trim());
 
-  window.renderMarketPanel = async (force = false) => {
-    const el = document.querySelector("#market-prices");
-    if (!el) return;
-    el.innerHTML = `<div class="market-loading"><span class="spin"></span> Piyasa kaynakları sorgulanıyor…</div>`;
+  if (!data.items) {
+    element.innerHTML = `
+      <div class="market-source-status market-source-error">
+        <strong>İzmir fiyat servisine ulaşılamadı.</strong>
+        <span>${window.marketEscape(data.error?.message || 'Bilinmeyen bağlantı hatası')}</span>
+      </div>
+      <div class="market-source-list">${window.renderMarketSourceStatus()}</div>
+      <div class="market-footnote">Veri kaynağı: <a href="https://openapi.izmir.bel.tr/" target="_blank" rel="noopener noreferrer">İzmir Büyükşehir Belediyesi Açık Veri</a></div>`;
+    return;
+  }
 
-    try {
-      const data = await window.fetchMarketPrices(force);
-      const sources = data.sources || [];
-      const cards = buildProductCards(data);
-      const failed = sources.filter(s => s.status !== "ok").length;
-      const updated = data.generatedAt || new Date().toISOString();
+  const selected = window.selectMarketProducts(data.items, fields);
+  const registeredHtml = selected.registered.length
+    ? `<div class="market-section"><div class="market-section-title">Tarla kayıtlarınla eşleşen ürünler</div><div class="market-grid">${selected.registered.map(window.renderMarketPriceCard).join('')}</div></div>`
+    : `<div class="market-empty-note">${hasRegisteredCrops ? 'Kayıtlı ürünlerin için İzmir verisinde güvenilir bir ürün/çeşit eşleşmesi bulunamadı.' : 'Henüz tarla ürünü kaydı bulunmuyor.'}</div>`;
+  const generalHtml = selected.general.length
+    ? `<div class="market-section"><div class="market-section-title">Genel piyasa ürünleri</div><div class="market-grid">${selected.general.map(window.renderMarketPriceCard).join('')}</div></div>`
+    : '<div class="market-empty-note">Genel ürün listesindeki ürünler için bu tarihte fiyat verisi bulunamadı.</div>';
 
-      el.innerHTML = `
-        <div class="market-toolbar">
-          <div class="market-note">Kaynakların fiyat türleri birbirinden ayrıdır. Hal min–maks, borsa işlem fiyatı ve HKS ortalaması aynı istatistik değildir.</div>
-          <div class="market-note">Son sorgu: ${escapeHTML(new Date(updated).toLocaleString("tr-TR"))}</div>
-        </div>
-        <div class="market-source-grid">${sources.map(renderSourceCard).join("")}</div>
-        <div class="market-section-title">${registeredCrops().length ? "Tarlalarında kayıtlı ürünler ve piyasa referansları" : "Genel piyasa ürünleri"}</div>
-        <div class="market-products">${cards || `<div class="market-empty">Eşleşen ürün fiyatı bulunamadı. Kaynak kayıtları yukarıda listelenmiştir.</div>`}</div>
-        ${failed ? `<div class="market-note market-stale" style="margin-top:9px;">${failed} kaynak güncellenemedi. "Son başarılı veri (eski)" olarak işaretlenen fiyatlar güncel kabul edilmemelidir; tarihi kaynak kartında gösterilir.</div>` : ""}
-        <div class="market-note" style="margin-top:9px;">Fiyatlar referans niteliğindedir; ürün çeşidi, kalite, ambalaj, hal/tescil ve işlem koşulları farklı olabilir. Satış teklifi veya üretici eline geçen net fiyat değildir.</div>`;
-    } catch (error) {
-      el.innerHTML = `<div class="market-empty">Piyasa verileri alınamadı: ${escapeHTML(error.message)}
-        <div style="margin-top:8px"><button class="btn btns" onclick="window.refreshMarketPrices()">Tekrar dene</button></div>
-        <div class="market-note" style="margin-top:8px">Piyasa verileri GitHub Actions tarafından üretilen data/market-prices.json dosyasından okunur. İlk veri üretimi henüz yapılmamış olabilir.</div></div>`;
-    }
-  };
+  element.innerHTML = `
+    <div class="market-meta"><span class="market-source-pill market-source-ok">● İzmir verisi alındı</span><span>Veri tarihi: <strong>${window.marketEscape(data.date)}</strong></span><span>${data.items.length} ürün kaydı</span></div>
+    ${registeredHtml}${generalHtml}
+    <div class="market-section market-comparison"><div class="market-section-title">Diğer resmî kaynaklar</div><div class="market-source-list">${window.renderMarketSourceStatus()}</div></div>
+    <div class="market-footnote">İzmir Büyükşehir Belediyesi günlük hal fiyatlarıdır; üretici satış fiyatı veya gerçekleşmiş çiftçi geliri değildir. <a href="https://openapi.izmir.bel.tr/" target="_blank" rel="noopener noreferrer">Kaynağı aç</a></div>`;
+};
 
-  window.refreshMarketPrices = () => window.renderMarketPanel(true);
-})();
+window.renderMarketSourceStatus = () => Object.entries(window.MARKET_SOURCE_STATUS)
+  .filter(([key]) => key !== 'izmir')
+  .map(([, source]) => `
+    <div class="market-source-row">
+      <div><strong>${window.marketEscape(source.name)}</strong><small>${window.marketEscape(source.priceType)}</small></div>
+      <span class="market-source-pill market-source-pending">Entegrasyon bekliyor</span>
+    </div>`).join('');
+
+window.refreshMarketPrices = () => window.renderMarketPanel(true);

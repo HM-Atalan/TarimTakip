@@ -17,7 +17,7 @@ window.renderSB = async () => {
     const d = document.createElement('div');
     d.className = 'fi' + (f.id === CUR?.id ? ' on' : '');
     d.onclick = () => { showField(f.id); clSBmob(); };
-    d.innerHTML = `<div class="fi-dot" style="background:${f.color||'#40916c'};"></div><div class="fi-info"><div class="fi-name">${f.name}</div><div class="fi-sub">${f.crop||'Ürün yok'} · <span class="tag ${sc.tag}" style="font-size:9px;">${sc.l} %${s.surface?.pct||s.pct}%</span></div></div>`;
+    d.innerHTML = `<div class="fi-dot" style="background:${window.safeCssColor(f.color)};"></div><div class="fi-info"><div class="fi-name">${window.esc(f.name)}</div><div class="fi-sub">${window.esc(f.crop||'Ürün yok')} · <span class="tag ${sc.tag}" style="font-size:9px;">${sc.l} %${s.surface?.pct||s.pct}%</span></div></div>`;
     el.appendChild(d);
   });
 };
@@ -31,10 +31,10 @@ window.renderFKPIs = async (field) => {
   const he = calcHarvest(field);
   const el=qs('#fp-tags');
   if(el) el.innerHTML=`
-    ${field.crop?`<span class="tag tg">${field.crop}</span>`:''}
+    ${field.crop?`<span class="tag tg">${window.esc(field.crop)}</span>`:''}
     ${field.qty?`<span class="tag tgr">${field.qty} ${field.qunit}</span>`:''}
     <span class="tag tgr">${field.area} ${field.areaUnit||'dönüm'}</span>
-    ${field.location?`<span class="tag tgr">📍 ${field.location}</span>`:''}
+    ${field.location?`<span class="tag tgr">📍 ${window.esc(field.location)}</span>`:''}
     <span class="tag ${sc.tag}">${sc.l} %${s.surface.pct}</span>
     ${field.irrigation?`<span class="tag tb">💧 ${field.irrigation}</span>`:''}
     ${field.fencing?`<span class="tag tgr">🔒 ${field.fencing}</span>`:''}`;
@@ -48,8 +48,6 @@ window.renderFKPIs = async (field) => {
 };
 
 window.renderDash = async () => {
-  // Piyasa verileri bağımsız yüklenir; dashboard hesaplamalarını bloke etmez.
-  if (window.renderMarketPanel) window.renderMarketPanel().catch(e => console.warn('Piyasa paneli:', e));
   const now = new Date();
   qs('#ddate').textContent = now.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const ta = DB.fields.reduce((s,f)=>s+(f.area||0), 0);
@@ -62,18 +60,19 @@ window.renderDash = async () => {
   <div class="kpi"><div class="kpi-l">Toplam Maliyet</div><div class="kpi-v">${Math.round(tc).toLocaleString('tr-TR')}</div><div class="kpi-s">₺</div></div>
   <div class="kpi"><div class="kpi-l">Ekili Tarla</div><div class="kpi-v">${activeCount}<small>/${DB.fields.length}</small></div></div>
   <div class="kpi"><div class="kpi-l">Nadas</div><div class="kpi-v">${fallowCount}</div></div>`;
+  window.renderMarketPanel().catch(error=>console.warn('Piyasa fiyatları:',error.message));
   const df = qs('#dfields');
   if(!DB.fields.length){
     df.innerHTML = '<div class="empty">🌾<br/>Tarla yok.<br/>"+ Yeni Tarla" ile başlayın.</div>';
     qs('#devents').innerHTML = ''; qs('#dplanned').innerHTML = ''; return;
   }
   const fieldsWithSoil = await window.computeAllSoils();
-  df.innerHTML = fieldsWithSoil.map(({f,s,sc,ph,he})=>{
-    return`<div class="evrow" style="cursor:pointer;" onclick="showField('${f.id}')">
-      <div class="evico" style="background:${f.color||'#40916c'}22;font-size:14px;">🌿</div>
+  df.innerHTML = fieldsWithSoil.map(({f,s,sc,ph,he}, fieldIndex)=>{
+    return`<div class="evrow" data-field-index="${fieldIndex}" style="cursor:pointer;">
+      <div class="evico" style="background:${window.safeCssColor(f.color)}22;font-size:14px;">🌿</div>
       <div class="evbody">
-        <div class="evtitle">${f.name} ${f.status==='fallow'?'<span class="tag ta">Nadas</span>':f.status==='planned'?'<span class="tag tb">Planlanan</span>':''}</div>
-        <div class="evsub">${f.crop||'Ürün yok'} · ${f.area}${f.areaUnit||'dön'} · ${f.location||'—'}</div>
+        <div class="evtitle">${window.esc(f.name)} ${f.status==='fallow'?'<span class="tag ta">Nadas</span>':f.status==='planned'?'<span class="tag tb">Planlanan</span>':''}</div>
+        <div class="evsub">${window.esc(f.crop||'Ürün yok')} · ${window.esc(f.area)}${window.esc(f.areaUnit||'dön')} · ${window.esc(f.location||'—')}</div>
         ${ph?`<div class="evsub" style="margin-top:2px;">📍 ${ph.stage}${he&&!he.already?' · Hasat ~'+he.daysLeft+'g':he?.already?' · 🟢 Hasat zamanı!':''}</div>`:''}
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
@@ -83,10 +82,14 @@ window.renderDash = async () => {
       </div>
     </div>`;
   }).join('');
+  df.querySelectorAll('[data-field-index]').forEach(row => {
+    const item = fieldsWithSoil[Number(row.dataset.fieldIndex)];
+    if (item) row.addEventListener('click', () => showField(item.f.id));
+  });
   const allEvs = [];
   DB.fields.forEach(f=>(f.events||[]).filter(e=>!e.planned).forEach(e=>allEvs.push({...e,fn:f.name})));
   allEvs.sort((a,b)=>b.date.localeCompare(a.date));
-  qs('#devents').innerHTML = allEvs.slice(0,4).map(e=>`<div class="evrow"><div class="evico" style="background:${EVC[e.type]||'#eee'};font-size:12px;">${EVI[e.type]||'📝'}</div><div class="evbody"><div class="evtitle">${e.fn} — ${e.type}</div><div class="evsub">${fd(e.date)}${e.notes?' · '+e.notes.slice(0,40):''}</div></div>${e.total?`<span class="evcost">${Math.round(e.total).toLocaleString()}₺</span>`:''}</div>`).join('')||'<div style="color:var(--text3);font-size:13px;">Kayıt yok.</div>';
+  qs('#devents').innerHTML = allEvs.slice(0,4).map(e=>`<div class="evrow"><div class="evico" style="background:${EVC[e.type]||'#eee'};font-size:12px;">${EVI[e.type]||'📝'}</div><div class="evbody"><div class="evtitle">${window.esc(e.fn)} — ${window.esc(e.type)}</div><div class="evsub">${fd(e.date)}${e.notes?' · '+window.esc(e.notes.slice(0,40)):''}</div></div>${e.total?`<span class="evcost">${Math.round(e.total).toLocaleString()}₺</span>`:''}</div>`).join('')||'<div style="color:var(--text3);font-size:13px;">Kayıt yok.</div>';
   const planned = [];
   DB.fields.forEach(f=>(f.events||[]).filter(e=>e.planned&&e.date>=tstr()).forEach(e=>planned.push({...e,fn:f.name,fc:f.color})));
   planned.sort((a,b)=>a.date.localeCompare(b.date));
@@ -106,9 +109,9 @@ window.renderCal = () => {
   qs('#cal-cells').innerHTML=html;
   const me=[]; DB.fields.forEach(f=>(f.events||[]).filter(e=>e.date.startsWith(mon)).forEach(e=>me.push({...e,fn:f.name})));
   me.sort((a,b)=>a.date.localeCompare(b.date));
-  qs('#cal-evs').innerHTML=me.length?me.map(e=>`<div class="evrow"><div class="evico" style="background:${EVC[e.type]||'#eee'};font-size:12px;">${EVI[e.type]||'📝'}</div><div class="evbody"><div class="evtitle">${e.fn}</div><div class="evsub">${e.type} · ${fd(e.date)}</div></div>${e.total?`<span class="evcost">${Math.round(e.total).toLocaleString()}₺</span>`:''}</div>`).join(''):'<div style="color:var(--text3);font-size:13px;">Bu ay olay yok.</div>';
+  qs('#cal-evs').innerHTML=me.length?me.map(e=>`<div class="evrow"><div class="evico" style="background:${EVC[e.type]||'#eee'};font-size:12px;">${EVI[e.type]||'📝'}</div><div class="evbody"><div class="evtitle">${window.esc(e.fn)}</div><div class="evsub">${window.esc(e.type)} · ${window.esc(fd(e.date))}</div></div>${e.total?`<span class="evcost">${Math.round(e.total).toLocaleString()}₺</span>`:''}</div>`).join(''):'<div style="color:var(--text3);font-size:13px;">Bu ay olay yok.</div>';
   const aiS=[]; DB.fields.forEach(f=>{ if(f.aiRecs?.length) aiS.push({fn:f.name,text:f.aiRecs[0].text.slice(0,130)+'...',date:f.aiRecs[0].date}); });
-  qs('#cal-ai').innerHTML=aiS.length?aiS.map(s=>`<div class="ritem" style="background:var(--glt);"><div class="rico" style="background:var(--gbg);color:var(--green2);">🤖</div><div class="rbody"><div class="rtitle">${s.fn}</div><div class="rsub">${s.text}</div><div style="font-size:10px;color:var(--text3);margin-top:2px;">${fd(s.date)}</div></div></div>`).join(''):'<div style="color:var(--text3);font-size:13px;">AI analizi çalıştırarak öneri alın.</div>';
+  qs('#cal-ai').innerHTML=aiS.length?aiS.map(s=>`<div class="ritem" style="background:var(--glt);"><div class="rico" style="background:var(--gbg);color:var(--green2);">🤖</div><div class="rbody"><div class="rtitle">${window.esc(s.fn)}</div><div class="rsub">${window.safeAIHtml(s.text)}</div><div style="font-size:10px;color:var(--text3);margin-top:2px;">${window.esc(fd(s.date))}</div></div></div>`).join(''):'<div style="color:var(--text3);font-size:13px;">AI analizi çalıştırarak öneri alın.</div>';
 };
 
 window.renderSoil = async (field) => {
@@ -253,19 +256,19 @@ window.renderSoil = async (field) => {
 window.renderLocInfo = (field) => {
   const el=qs('#fp-locinfo'); if(!el) return;
   const infraHTML = [];
-  if(field.irrigation) infraHTML.push(`<span class="tag tg">💧 ${field.irrigation}</span>`);
-  if(field.fencing) infraHTML.push(`<span class="tag ${field.fencing==='Yok'?'tr':'tgr'}">🔒 Çit: ${field.fencing}</span>`);
-  if(field.waterSource) infraHTML.push(`<span class="tag tb">🚿 Su: ${field.waterSource}</span>`);
+  if(field.irrigation) infraHTML.push(`<span class="tag tg">💧 ${window.esc(field.irrigation)}</span>`);
+  if(field.fencing) infraHTML.push(`<span class="tag ${field.fencing==='Yok'?'tr':'tgr'}">🔒 Çit: ${window.esc(field.fencing)}</span>`);
+  if(field.waterSource) infraHTML.push(`<span class="tag tb">🚿 Su: ${window.esc(field.waterSource)}</span>`);
   if(field.plantingAge) infraHTML.push(`<span class="tag tp2">🌳 Dikim yaşı: ${field.plantingAge} yıl</span>`);
   
   el.innerHTML=`<table class="tbl">
     <tr><td style="color:var(--text3);">Enlem</td><td>${field.lat?.toFixed(5)}°N</td></tr>
     <tr><td style="color:var(--text3);">Boylam</td><td>${field.lon?.toFixed(5)}°E</td></tr>
-    <tr><td style="color:var(--text3);">Mevki</td><td>${field.location||'—'}</td></tr>
+    <tr><td style="color:var(--text3);">Mevki</td><td>${window.esc(field.location||'—')}</td></tr>
     <tr><td style="color:var(--text3);">Alan</td><td>${field.area} ${field.areaUnit||'dönüm'}</td></tr>
     <tr><td style="color:var(--text3);">Ekim/Dikim</td><td>${fd(field.plantDate)}</td></tr>
     <tr><td style="color:var(--text3);">Hasat (Plan)</td><td>${fd(field.harvestDate)}</td></tr>
-    ${field.notes?`<tr><td style="color:var(--text3);">Not</td><td style="font-size:11px;">${field.notes.slice(0,120)}</td></tr>`:''}
+    ${field.notes?`<tr><td style="color:var(--text3);">Not</td><td style="font-size:11px;">${window.esc(field.notes.slice(0,120))}</td></tr>`:''}
   </table>
   ${infraHTML.length?`<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;">${infraHTML.join('')}</div>`:''}
   ${field.polygon?.length >= 3 ? '<div style="font-size:11px;color:var(--green2);margin-top:6px;">📐 Tarla sınırı: '+field.polygon.length+' köşe noktalı poligon</div>' : ''}`;
@@ -382,7 +385,7 @@ window.renderRecTab = async (field) => {
   const fertH=(field.events||[]).filter(e=>e.type==='gübre').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3)
     .map(e=>`${fd(e.date)}: ${e.extra?.['e-ft']||''} (${e.qty||'?'}${e.unit||'kg'})`);
   const fr=qs('#rec-fert');
-  if(fr) fr.innerHTML=`<div style="font-size:13px;font-weight:600;margin-bottom:8px;">${field.crop||'Ürün seçilmemiş'} — Gübre Programı</div><div style="font-size:13px;line-height:1.7;background:var(--bg3);padding:10px 12px;border-radius:var(--r);">${a.fert}</div>${fertH.length?`<div style="font-size:11px;color:var(--text3);margin-top:8px;">Son gübrelemeler: ${fertH.join(' · ')}</div>`:''}`;
+  if(fr) fr.innerHTML=`<div style="font-size:13px;font-weight:600;margin-bottom:8px;">${window.esc(field.crop||'Ürün seçilmemiş')} — Gübre Programı</div><div style="font-size:13px;line-height:1.7;background:var(--bg3);padding:10px 12px;border-radius:var(--r);">${window.esc(a.fert)}</div>${fertH.length?`<div style="font-size:11px;color:var(--text3);margin-top:8px;">Son gübrelemeler: ${fertH.map(window.esc).join(' · ')}</div>`:''}`;
 
   const futWx=(WXC[field.id]?.days||simWX(field.lat,field.lon)).filter(d=>d.date>tstr()).slice(0,7);
   const avgR=futWx.reduce((s,d)=>s+d.rain,0)/Math.max(futWx.length,1);
@@ -406,15 +409,16 @@ window.renderRecTab = async (field) => {
 
   const ar2=qs('#rec-ai');
   if(ar2) ar2.innerHTML=field.aiRecs?.length
-    ? `<div class="bubble bb" style="white-space:pre-line;">${field.aiRecs[0].text}</div><div style="font-size:10px;color:var(--text3);margin-top:4px;">${fd(field.aiRecs[0].date)} tarihli analiz</div>`
+    ? `<div class="bubble bb" style="white-space:pre-line;">${window.esc(field.aiRecs[0].text)}</div><div style="font-size:10px;color:var(--text3);margin-top:4px;">${fd(field.aiRecs[0].date)} tarihli analiz</div>`
     : '<div style="color:var(--text3);font-size:13px;">🤖 AI Analiz butonu ile tüm veriler harmanlanarak bütünsel uzman yorumu oluşturulur.</div>';
 };
 
 window.goTab = async (t) => {
   curTab=t;
-  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(x=>{ x.classList.remove('on'); x.setAttribute('aria-selected','false'); x.setAttribute('tabindex','-1'); });
   document.querySelectorAll('.tp').forEach(x=>x.classList.remove('on'));
-  qs(`.tab[data-t="${t}"]`)?.classList.add('on');
+  const activeTab=qs(`.tab[data-t="${t}"]`);
+  activeTab?.classList.add('on'); activeTab?.setAttribute('aria-selected','true'); activeTab?.setAttribute('tabindex','0');
   qs('#tp-'+t)?.classList.add('on');
   if(!CUR) return;
   if(t==='map') requestAnimationFrame(()=>{ setTimeout(()=>{ initMap(CUR.lat,CUR.lon,CUR); renderLocInfo(CUR); },80); });
@@ -428,10 +432,10 @@ window.goTab = async (t) => {
     const chat=qs('#ai-chat');
     if(chat&&!chat.children.length){
       const memLen = window.getAIMemory(CUR.id).length;
-      chat.innerHTML=`<div class="bubble bs">👋 <strong>${CUR.name}</strong> tarlası için AI asistanı hazır.${memLen>0?`<br/>🧠 <strong>${memLen}</strong> mesajlık konuşma hafızası yüklendi.`:''}<br/>🤖 <strong>AI Analiz</strong> butonuna basın → Hava + toprak (2 katman) + uydu + fenoloji + konuşma geçmişi tek bütünsel uzman yorumu.</div>`;
+      chat.innerHTML=`<div class="bubble bs">👋 <strong>${window.esc(CUR.name)}</strong> tarlası için AI asistanı hazır.${memLen>0?`<br/>🧠 <strong>${memLen}</strong> mesajlık konuşma hafızası yüklendi.`:''}<br/>🤖 <strong>AI Analiz</strong> butonuna basın → Hava + toprak (2 katman) + uydu + fenoloji + konuşma geçmişi tek bütünsel uzman yorumu.</div>`;
     }
     const qq=qs('#qqbtns');
-    if(qq) qq.innerHTML=['Sulama planı','Gübre tavsiyesi',`${CUR.crop||'ürün'} hastalık riskleri`,'Bu hafta ne yapmalıyım?','Toprak nemi yorumu'].map(q=>`<button style="padding:4px 9px;border-radius:7px;font-size:11px;border:1px solid var(--bdr2);background:transparent;color:var(--text2);cursor:pointer;" onmouseover="this.style.borderColor='var(--green2)';this.style.color='var(--green2)'" onmouseout="this.style.borderColor='var(--bdr2)';this.style.color='var(--text2)'" onclick="qs('#ai-inp').value='${q}';sendChat()">${q}</button>`).join('');
+    if(qq) qq.innerHTML=['Sulama planı','Gübre tavsiyesi',`${CUR.crop||'ürün'} hastalık riskleri`,'Bu hafta ne yapmalıyım?','Toprak nemi yorumu'].map(q=>`<button class="ai-quick-question" data-question="${window.esc(q)}" style="padding:4px 9px;border-radius:7px;font-size:11px;border:1px solid var(--bdr2);background:transparent;color:var(--text2);cursor:pointer;">${window.esc(q)}</button>`).join('');
   }
 };
 
