@@ -35,20 +35,108 @@ window.fetchMarketPrices=async(force=false)=>{
   return window.MARKET_CACHE;
 };
 
-window.selectMarketProducts=(items,fields)=>{
-  const crops=[...new Set((fields||[]).map(field=>window.marketNorm(field.crop)).filter(Boolean))];
-  const wanted=new Set();
-  crops.forEach(crop=>{
-    wanted.add(crop);
-    Object.entries(window.marketAliases).forEach(([key,aliases])=>{if(crop.includes(key)||aliases.some(alias=>crop.includes(alias)))aliases.forEach(alias=>wanted.add(alias));});
+
+window.selectMarketProducts = (items, fields) => {
+  const norm = window.marketNorm;
+
+  const crops = [...new Set(
+    (fields || [])
+      .map(f => norm(f.crop))
+      .filter(Boolean)
+  )];
+
+  const aliases = {
+    'DOMATES': ['DOMATES'],
+    'BIBER': ['BIBER'],
+    'SALATALIK': ['SALATALIK', 'HIYAR'],
+    'PATATES': ['PATATES'],
+    'SOGAN': ['SOGAN'],
+    'SARIMSAK': ['SARIMSAK'],
+    'ELMA': ['ELMA'],
+    'ARMUT': ['ARMUT'],
+    'PORTAKAL': ['PORTAKAL'],
+    'MANDALINA': ['MANDALINA'],
+    'LIMON': ['LIMON'],
+    'UZUM': ['UZUM'],
+    'KARPUZ': ['KARPUZ'],
+    'KAVUN': ['KAVUN'],
+    'ZEYTIN': ['ZEYTIN'],
+    'NAR': ['NAR'],
+    'INCIR': ['INCIR'],
+    'KAYISI': ['KAYISI'],
+    'SEFTALI': ['SEFTALI'],
+    'KIRAZ': ['KIRAZ'],
+    'ERIK': ['ERIK'],
+    'CILEK': ['CILEK'],
+    'HAVUC': ['HAVUC'],
+    'PATLICAN': ['PATLICAN'],
+    'ISPANAK': ['ISPANAK'],
+    'MARUL': ['MARUL'],
+    'BROKOLI': ['BROKOLI'],
+    'KARNABAHAR': ['KARNABAHAR'],
+    'LAHANA': ['LAHANA'],
+    'NOHUT': ['NOHUT'],
+    'FASULYE': ['FASULYE'],
+    'MISIR': ['MISIR'],
+    'BUGDAY': ['BUGDAY']
+  };
+
+  const popular = [
+    'DOMATES', 'BIBER', 'SALATALIK',
+    'PATATES', 'SOGAN', 'ELMA',
+    'ARMUT', 'PORTAKAL', 'LIMON',
+    'UZUM', 'KARPUZ', 'KAVUN'
+  ];
+
+  const result = [];
+  const seen = new Set();
+
+  const addProduct = item => {
+    const key = norm(item.name);
+    if (!key || seen.has(key)) return;
+
+    seen.add(key);
+    result.push(item);
+  };
+
+  // 1. Önce kayıtlı tarla ürünleri
+  crops.forEach(crop => {
+    const matchedAliases = [];
+
+    Object.entries(aliases).forEach(([key, values]) => {
+      if (crop.includes(key) || values.some(v => crop.includes(v))) {
+        matchedAliases.push(...values);
+      }
+    });
+
+    const searchTerms = [...new Set([
+      crop,
+      ...matchedAliases
+    ])];
+
+    items.forEach(item => {
+      const name = norm(item.name);
+
+      if (searchTerms.some(term =>
+        name.includes(term) || term.includes(name)
+      )) {
+        addProduct(item);
+      }
+    });
   });
-  let selected=crops.length?items.filter(item=>[...wanted].some(name=>window.marketNorm(item.name).includes(name)||name.includes(window.marketNorm(item.name)))):[];
-  if(!selected.length){
-    const popular=['DOMATES','PATATES','SOGAN','BIBER','SALATALIK','ELMA','PORTAKAL','LIMON'];
-    selected=popular.flatMap(name=>items.filter(item=>window.marketNorm(item.name).includes(name)).slice(0,1));
-  }
-  return selected.slice(0,12);
+
+  // 2. Her zaman popüler ürünleri tamamla
+  popular.forEach(product => {
+    const found = items.find(item =>
+      norm(item.name).includes(product)
+    );
+
+    if (found) addProduct(found);
+  });
+
+  return result.slice(0, 12);
 };
+
 
 window.renderMarketPanel=async(force=false)=>{
   const element=qs('#market-prices');if(!element)return;
