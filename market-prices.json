@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": null,
+  "updatedSources": 0,
+  "sources": [
+    {
+      "id": "antalya",
+      "name": "Antalya Büyükşehir Belediyesi",
+      "priceType": "Günlük toptancı hal fiyatı · min–maks",
+      "url": "https://antalya.bel.tr/tr/halden-gunluk-fiyatlar",
+      "status": "unavailable",
+      "date": null,
+      "records": [],
+      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
+    },
+    {
+      "id": "izmir",
+      "name": "İzmir Büyükşehir Belediyesi",
+      "priceType": "Günlük toptancı hal fiyatı · min–maks",
+      "url": "https://openapi.izmir.bel.tr/",
+      "status": "unavailable",
+      "date": null,
+      "records": [],
+      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
+    },
+    {
+      "id": "tobb",
+      "name": "TOBB Ticaret Borsaları",
+      "priceType": "Günlük tescilli borsa işlemi · min–maks/ortalama",
+      "url": "https://borsa.tobb.org.tr/",
+      "status": "unavailable",
+      "date": null,
+      "records": [],
+      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
+    },
+    {
+      "id": "hks",
+      "name": "Ticaret Bakanlığı HKS (tarim.ai derlemesi)",
+      "priceType": "Türkiye geneli hacim ağırlıklı ortalama hal fiyatı",
+      "url": "https://tarim.ai/veri",
+      "status": "unavailable",
+      "date": null,
+      "records": [],
+      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
+    },
+    {
+      "id": "tzob",
+      "name": "TZOB üretici–market fiyatları (tarim.ai derlemesi)",
+      "priceType": "Aylık üretici ve market fiyatı",
+      "url": "https://tarim.ai/veri",
+      "status": "unavailable",
+      "date": null,
+      "records": [],
+      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
+    }
+  ]
+}
