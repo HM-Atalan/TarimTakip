@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const API_URL = "/.netlify/functions/market";
+  const DATA_URL = new URL("data/market-prices.json", document.baseURI);
   const CACHE_KEY = "tt_market_cache_v2";
   const CACHE_TTL = 30 * 60 * 1000;
   const MAX_AGE_DAYS = 7;
@@ -31,7 +31,8 @@
   };
 
   const cropEntries = () => {
-    const catalog = window.CROPS || {};
+    // cropData.js declares `const CROPS` (global lexical binding), not window.CROPS.
+    const catalog = window.CROPS || (typeof CROPS !== "undefined" ? CROPS : {});
     const out = [];
     Object.entries(catalog).forEach(([category, values]) => {
       if (!Array.isArray(values)) return;
@@ -64,11 +65,12 @@
     if (!a || !b) return false;
     if (a === b) return true;
 
-    // Çeşit belirtilmişse kaynak da aynı çeşidi açıkça içermeli.
-    const variety = a.match(/\(([^)]+)\)/)?.[1];
-    if (variety) {
-      const v = norm(variety);
-      if (!b.includes(v)) return false;
+    // norm() parantezleri temizlediği için çeşit bilgisini ham etiketten al.
+    // Kaynakta çeşit adı açıkça yoksa çeşide özel tarlaya genel fiyat eşleştirme.
+    const rawVariety = String(cropLabel ?? "").match(/\(([^)]+)\)/)?.[1];
+    if (rawVariety) {
+      const v = norm(rawVariety);
+      if (!v || !b.includes(v)) return false;
     }
 
     const aBase = baseName(a);
@@ -129,8 +131,8 @@
 
   const renderSourceCard = source => {
     const status = source.status || (source.records?.length ? "ok" : "unavailable");
-    const cls = status === "ok" ? "ok" : status === "partial" ? "partial" : "err";
-    const statusText = status === "ok" ? "Veri alındı" : status === "partial" ? "Kısmi veri" : "Ulaşılamadı";
+    const cls = status === "ok" ? "ok" : (status === "partial" || status === "stale") ? "partial" : "err";
+    const statusText = status === "ok" ? "Güncel veri" : status === "stale" ? "Son başarılı veri (eski)" : status === "partial" ? "Kısmi veri" : "Ulaşılamadı";
     const count = Array.isArray(source.records) ? source.records.length : 0;
     return `<div class="market-source">
       <div class="market-source-head">
@@ -175,14 +177,12 @@
     );
 
     const registered = registeredCrops();
-    const priorityLabels = registered.length
-      ? registered.map(x => x.label)
-      : ["Domates","Biber (dolmalık)","Biber (sivri)","Salatalık","Patates","Soğan (kuru)","Elma","Armut","Portakal","Mandalina","Limon","Üzüm","Buğday","Arpa","Mısır","Nohut"];
+    const priorityLabels = registered.map(x => x.label);
 
     const chosen = [];
     const used = new Set();
     priorityLabels.forEach(label => {
-      const matching = allRecords.filter(r => safeMatch(label, r.product || r.name));
+      const matching = allRecords.filter(r => safeMatch(label, [r.product || r.name, r.variety].filter(Boolean).join(" ")));
       if (matching.length) {
         const key = norm(label);
         if (!used.has(key)) {
@@ -192,12 +192,17 @@
       }
     });
 
-    // General list supplements registered crops; it does not replace them.
-    const popular = ["Domates","Biber","Patates","Soğan","Salatalık","Elma","Portakal","Mandalina","Buğday","Arpa","Mısır","Nohut","Ayçiçeği","Zeytin"];
-    popular.forEach(label => {
-      const matches = allRecords.filter(r => safeMatch(label, r.product || r.name));
+    // General market products are appended from actual source records.
+    // CROPS remains the sole field-crop catalogue; no second alias catalogue is maintained.
+    const sourceProductLabel = r => [r.product || r.name, r.variety].filter(Boolean).map(x => String(x).trim()).filter(Boolean).join(" ");
+    const generalNames = [...new Set(allRecords.map(sourceProductLabel).filter(Boolean))];
+    generalNames.forEach(sourceName => {
+      const canonical = cropEntries().find(x => safeMatch(x.label, sourceName));
+      const label = canonical?.label || sourceName;
       const key = norm(label);
-      if (matches.length && !used.has(key)) {
+      if (used.has(key)) return;
+      const matches = allRecords.filter(r => norm(sourceProductLabel(r)) === norm(sourceName));
+      if (matches.length) {
         used.add(key);
         chosen.push({ label, records: matches });
       }
@@ -205,7 +210,7 @@
 
     return chosen.slice(0, 24).map(item => {
       const rows = item.records
-        .filter(r => r.min != null && r.max != null || r.average != null)
+        .filter(r => (r.min != null && r.max != null) || r.average != null || r.producer != null || r.market != null)
         .sort((a,b) => String(a.sourceName).localeCompare(String(b.sourceName), "tr"));
       if (!rows.length) return "";
       return `<div class="market-product">
@@ -232,10 +237,12 @@
     }
 
     try {
-      const response = await fetch(API_URL, {
+      const dataUrl = new URL(DATA_URL.href);
+      dataUrl.searchParams.set("v", String(Date.now()));
+      const response = await fetch(dataUrl.href, {
         method: "GET",
         headers: { "Accept": "application/json" },
-        cache: force ? "no-store" : "default"
+        cache: "no-store"
       });
       if (!response.ok) throw new Error(`Piyasa servisi HTTP ${response.status}`);
       const data = await response.json();
@@ -271,12 +278,12 @@
         <div class="market-source-grid">${sources.map(renderSourceCard).join("")}</div>
         <div class="market-section-title">${registeredCrops().length ? "Tarlalarında kayıtlı ürünler ve piyasa referansları" : "Genel piyasa ürünleri"}</div>
         <div class="market-products">${cards || `<div class="market-empty">Eşleşen ürün fiyatı bulunamadı. Kaynak kayıtları yukarıda listelenmiştir.</div>`}</div>
-        ${failed ? `<div class="market-note market-stale" style="margin-top:9px;">${failed} kaynak güncel veri sağlayamadı. Bu kaynakların fiyatları gösterilmedi; diğer kaynaklar kullanılmaya devam ediyor.</div>` : ""}
+        ${failed ? `<div class="market-note market-stale" style="margin-top:9px;">${failed} kaynak güncellenemedi. "Son başarılı veri (eski)" olarak işaretlenen fiyatlar güncel kabul edilmemelidir; tarihi kaynak kartında gösterilir.</div>` : ""}
         <div class="market-note" style="margin-top:9px;">Fiyatlar referans niteliğindedir; ürün çeşidi, kalite, ambalaj, hal/tescil ve işlem koşulları farklı olabilir. Satış teklifi veya üretici eline geçen net fiyat değildir.</div>`;
     } catch (error) {
       el.innerHTML = `<div class="market-empty">Piyasa verileri alınamadı: ${escapeHTML(error.message)}
         <div style="margin-top:8px"><button class="btn btns" onclick="window.refreshMarketPrices()">Tekrar dene</button></div>
-        <div class="market-note" style="margin-top:8px">Bu modül Netlify Functions üzerinden çalışır. Site Netlify üzerinde yayımlanmış olmalıdır.</div></div>`;
+        <div class="market-note" style="margin-top:8px">Piyasa verileri GitHub Actions tarafından üretilen data/market-prices.json dosyasından okunur. İlk veri üretimi henüz yapılmamış olabilir.</div></div>`;
     }
   };
 

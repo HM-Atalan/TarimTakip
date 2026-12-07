@@ -1,8 +1,11 @@
 {
-  "name": "tarimtakip-market-functions",
+  "name": "tarimtakip-market-data",
   "private": true,
   "version": "1.0.0",
-  "description": "TarımTakip piyasa fiyatları Netlify Function bağımlılıkları",
+  "description": "TarımTakip GitHub Actions piyasa veri toplayıcısı",
+  "scripts": {
+    "market:update": "node scripts/update-market-data.js"
+  },
   "dependencies": {
     "pdf-parse": "^1.1.1"
   }
