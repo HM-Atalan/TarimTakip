@@ -6,7 +6,7 @@
 window.agrd = (crop) => { return CROP_AGR[crop] || CROP_AGR.default; };
 window.importFieldFile = window.importFF;
 window.deleteCurrentPh = window.delCurPh;
-window.MOISTURE_MODEL_VERSION = 'rzwb-startup-anchor-v4';
+window.MOISTURE_MODEL_VERSION = 'rzwb-startup-anchor-v5';
 window.MOISTURE_PREPARE_PROMISE = null;
 
 // İlk ekran çizilmeden önce yerel hava geçmişini yükler ve nem defterini

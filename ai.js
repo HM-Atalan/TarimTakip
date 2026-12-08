@@ -85,8 +85,8 @@ ${he?`${he.already?'🟢 HASAT ZAMANI':he.daysLeft+' gün kaldı'} | ${fd(he.est
 ═══ TOPRAK NEM — FAO-56 RZWB ═══
 Model: FAO-56 Kök Bölgesi Su Dengesi — 90 günlük saf fiziksel simülasyon (hava verisi + sulama kayıtları). Uydu SADECE ilk kurulumda başlangıç seviyesini belirlemek için kullanılır, günlük düzeltme yapılmaz.
 Başlangıç seviyesi: ${s.satCalibrated ? '📡 Uydu ile kalibre edildi (ilk kurulumda, tek seferlik)' : '⚠️ Model varsayımıyla tahmin edildi'}
-Yüzey (0-10cm): %${s.surface.pct} | Nem=${s.surface.moist}mm | Dr=${s.surface.Dr?.toFixed(1)??'—'}mm | Ks=${s.surface.Ks?.toFixed(2)??'1.00'}
-Derin (10-30cm): %${s.deep.pct} | Nem=${s.deep.moist}mm | Dr=${s.deep.Dr?.toFixed(1)??'—'}mm | Ks=${s.deep.Ks?.toFixed(2)??'1.00'}
+Yüzey (0–30 cm): %${s.surface.pct} FC | Su=${s.surface.moist}mm | Dr=${s.surface.Dr?.toFixed(1)??'—'}mm | Ks=${s.surface.Ks?.toFixed(2)??'1.00'}
+Derin (30–90 cm): %${s.deep.pct} FC | Su=${s.deep.moist}mm | Dr=${s.deep.Dr?.toFixed(1)??'—'}mm | Ks=${s.deep.Ks?.toFixed(2)??'1.00'}
 Parametreler: FC=${s.params?.fcs??'—'}/${s.params?.fcd??'—'}mm · TAW=${s.params?.taw_s?.toFixed(0)??'—'}/${s.params?.taw_d?.toFixed(0)??'—'}mm · RAW=${s.params?.raw_s?.toFixed(0)??'—'}/${s.params?.raw_d?.toFixed(0)??'—'}mm · MAD=%${s.params?Math.round(s.params.mad*100):'—'}
 Bugünkü Kc=${s.kc?.toFixed(3)??'—'} | ETc=${s.ETc??'—'}mm/g
 Son 7g kök-altı drenaj (kök bölgesinin altına sızan/kaybolan su): ${drainLog.toFixed(1)}mm

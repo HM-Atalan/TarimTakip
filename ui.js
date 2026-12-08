@@ -26,7 +26,7 @@ window.renderFKPIs = async (field) => {
   invSoil(field.id);
   const s = await calcSoil(field);
   const sc = scl(s.surface.pct);
-  const tc = (field.events||[]).reduce((t,e)=>t+(e.total||(e.cost*(e.qty||1))),0);
+  const tc = (field.events||[]).filter(e=>!e.planned).reduce((t,e)=>t+(e.total ?? ((e.cost || 0) * (e.qty || 1))),0);
   const ph = calcPheno(field);
   const he = calcHarvest(field);
   const el=qs('#fp-tags');
@@ -51,7 +51,8 @@ window.renderDash = async () => {
   const now = new Date();
   qs('#ddate').textContent = now.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const ta = DB.fields.reduce((s,f)=>s+(f.area||0), 0);
-  const tc = DB.fields.reduce((s,f)=>s+(f.events||[]).reduce((c,e)=>c+(e.total||(e.cost*(e.qty||1))),0), 0);
+  const tc = DB.fields.reduce((s,f)=>s+(f.events||[]).filter(e=>!e.planned)
+    .reduce((c,e)=>c+(e.total ?? ((e.cost || 0) * (e.qty || 1))),0), 0);
   const activeCount = DB.fields.filter(f=>f.status!=='fallow').length;
   const fallowCount = DB.fields.filter(f=>f.status==='fallow').length;
   qs('#dkpis').innerHTML=`
@@ -120,7 +121,7 @@ window.renderSoil = async (field) => {
   const sc_deep = scl(s.deep.pct);
   const irr = calcIrrigationNeed(field, s);
   const p   = s.params || window.getRZWBParams(field);
-  const lastIrr = (field.events||[]).filter(e=>e.type==='sulama'&&!e.planned)
+  const lastIrr = (field.events||[]).filter(e=>e.type==='sulama'&&!e.planned&&e.date<=tstr())
     .sort((a,b)=>b.date.localeCompare(a.date))[0];
   const dsi = lastIrr ? Math.round((Date.now()-new Date(lastIrr.date))/(864e5)) : null;
 
@@ -128,7 +129,7 @@ window.renderSoil = async (field) => {
   if(sg) sg.innerHTML = `
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
     <div style="background:var(--bg3);border-radius:var(--r);padding:12px;">
-      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">🌿 Yüzey (0–10cm)</div>
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">🌿 Yüzey (0–30 cm)</div>
       <div style="font-size:36px;font-weight:800;line-height:1;color:${sc_surf.color};">${s.surface.pct}%</div>
       <div style="margin:5px 0;display:flex;gap:4px;flex-wrap:wrap;">
         <span class="tag ${sc_surf.tag}">${sc_surf.l}</span>
@@ -142,7 +143,7 @@ window.renderSoil = async (field) => {
       <div style="font-size:9px;color:var(--amber);margin-top:2px;">⚑ Sulama eşiği %${irr.triggerPct} (MAD=${irr.madPct}%)</div>
     </div>
     <div style="background:var(--bg3);border-radius:var(--r);padding:12px;">
-      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">🌍 Derin (10–30cm)</div>
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">🌍 Derin (30–90 cm)</div>
       <div style="font-size:36px;font-weight:800;line-height:1;color:${sc_deep.color};">${s.deep.pct}%</div>
       <div style="margin:5px 0;display:flex;gap:4px;flex-wrap:wrap;">
         <span class="tag ${sc_deep.tag}">${sc_deep.l}</span>
@@ -159,12 +160,12 @@ window.renderSoil = async (field) => {
     <span>TAW=${p.taw_s?.toFixed(0)}/${p.taw_d?.toFixed(0)}mm · RAW=${p.raw_s?.toFixed(0)}/${p.raw_d?.toFixed(0)}mm</span>
     <span>${dsi !== null ? `Son sulama: ${dsi}g önce` : 'Sulama kaydı yok'}</span>
     ${s.satCalibrated
-      ? '<span class="tag tg" style="font-size:10px;">📡 Başlangıç: Uydu kalibreli</span>'
+      ? '<span class="tag tg" style="font-size:10px;">📡 Başlangıç: Open-Meteo toprak nemi</span>'
       : '<span class="tag ta" style="font-size:10px;">⚠️ Başlangıç: Model tahmini</span>'}
   </div>
   <div style="font-size:10px;color:var(--text3);margin-top:6px;">
-    ℹ️ Model, uydudan sadece ilk kurulumda başlangıç nemi alır; sonrasında 90 günlük pencerede
-    tamamen hava verisi + sulama kayıtlarına dayalı saf fiziksel simülasyon yürütür — günlük uydu düzeltmesi yapılmaz.
+    Nem yüzdesi, katmanın tarla kapasitesine oranıdır. Model günlük su dengesini hava verileri ve sulama kayıtlarıyla hesaplar.
+    ${s.log?.some(day => day.estimatedWeather) ? 'Son kayıtlarda hava verisi eksik olan günler için yağış hesaba katılmadı.' : ''}
   </div>`;
 
   const COLORS = {
@@ -204,10 +205,10 @@ window.renderSoil = async (field) => {
       </div>
     </div>` : ''}
     <div style="font-size:11px;color:var(--text2);padding-top:8px;border-top:1px solid var(--bdr);">
-      7g net su dengesi: <strong>${irr.futRain7d}mm</strong> yağış − <strong>${irr.futET7d}mm</strong> ETc =
+      ${irr.forecastDays ? `${irr.forecastDays} günlük tahmin · net su dengesi: <strong>${irr.futEffectiveRain7d}mm</strong> etkili yağış − <strong>${irr.futET7d}mm</strong> ETc =
       <strong style="color:${irr.netBalance7d >= 0 ? 'var(--green2)' : 'var(--red)'};">
         ${irr.netBalance7d >= 0 ? '+' : ''}${irr.netBalance7d}mm
-      </strong>
+      </strong>` : 'Hava tahmini alınamadı.'}
     </div>
   </div>`;
 
@@ -311,7 +312,7 @@ window.buildAutoRecs = async (field) => {
       s:`${irr.stressLabel} — verim kaybı başlıyor. Önerilen sulama: ${irr.recommendedMm}mm. ${irr.daysUntilCritical}g içinde kritik.`,pr:'YÜKSEK'});
   } else if(irr.urgency === 'öneri') {
     recs.push({i:'💧',bg:'var(--abg)',c:'var(--amber)',t:'Sulama Planlanmalı (RAW Eşiği Aşıldı)',
-      s:`Dr=${irr.Dr_s}mm > RAW=${irr.raw_s?.toFixed(0)}mm. 7g net: ${irr.netBalance7d}mm. Önerilen doz: ${irr.recommendedMm}mm.`,pr:'ORTA'});
+      s:`Kök bölgesi su açığı ${irr.DrTotal} mm · RAW ${irr.rawTotal} mm. Önerilen doz ${irr.recommendedMm} mm.`,pr:'ORTA'});
   } else if(irr.urgency === 'izle') {
     recs.push({i:'👀',bg:'var(--abg)',c:'var(--amber)',t:'RAW Eşiği Aşıldı — Yağış Bekleniyor',
       s:`Nem sınırda (Dr=${irr.Dr_s}mm). 7g beklenen yağış: ${irr.futRain7d}mm. Yeterli gelmezse sulama gerekecek.`,pr:'DÜŞÜK'});

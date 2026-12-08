@@ -1,13 +1,9 @@
 // ============================================================
 // soilModel.js – FAO‑56 RZWB çift katman toprak nem modeli
-// NOT: Bu, gerçek soilModel.js'in TAMAMI DEĞİLDİR.
-// Sadece DOM/localStorage/Firebase bağımlılığı olmayan SAF
-// fonksiyonlar (getRZWBParams, rzwbStep, scl) buraya BİREBİR,
-// TEK SATIR DEĞİŞTİRİLMEDEN kopyalanmıştır. calcSoilRZWB,
-// fbSaveRZWB/fbLoadRZWB, invalidateRZWBFrom, calcIrrigationNeed
-// gibi fonksiyonlar bu harness'te ayrı bir bölümde "test
-// edilemeyenler" olarak raporlanmıştır (bkz. rapor).
 // ============================================================
+
+const SURFACE_DEPTH_MM = 300;
+const DEEP_DEPTH_MM = 600;
 
 window.getRZWBParams = (field) => {
   if (!field) {
@@ -18,10 +14,17 @@ window.getRZWBParams = (field) => {
   let fcs = soil.fcs, wps = soil.wps, fcd = soil.fcd*2, wpd = soil.wpd*2;
   if(field.soilComposition) {
     const { clay: cl, sand: sa, silt: si } = field.soilComposition;
-    const fc_calc  = (0.299 - 0.251*sa/100 + 0.195*cl/100) * 100;
-    const wp_calc  = (0.026 + 0.5*cl/100 - 0.013*sa/100) * 100;
-    if(fc_calc>20 && fc_calc<180){ fcs=Math.round(fc_calc); fcd=Math.round(fc_calc*1.1)*2; }
-    if(wp_calc>5  && wp_calc<80) { wps=Math.round(wp_calc); wpd=Math.round(wp_calc*1.1)*2; }
+    if ([cl, sa, si].every(value => Number.isFinite(value) && value >= 0 && value <= 100) &&
+        Math.abs(cl + sa + si - 100) <= 2) {
+      const fc = 0.299 - 0.251 * sa / 100 + 0.195 * cl / 100;
+      const wp = 0.026 + 0.5 * cl / 100 - 0.013 * sa / 100;
+      if (wp > 0 && fc > wp) {
+        fcs = Math.round(fc * SURFACE_DEPTH_MM);
+        wps = Math.round(wp * SURFACE_DEPTH_MM);
+        fcd = Math.round(fc * DEEP_DEPTH_MM);
+        wpd = Math.round(wp * DEEP_DEPTH_MM);
+      }
+    }
   }
   const mad  = MAD_TABLE[field.category] ?? 0.50;
   const taw_s = Math.max(1, fcs - wps);
@@ -30,6 +33,9 @@ window.getRZWBParams = (field) => {
   const raw_d = taw_d * mad;
   return { fcs, wps, fcd, wpd, taw_s, taw_d, raw_s, raw_d, mad };
 };
+
+const waterStress = (depletion, taw, raw) =>
+  Math.max(0, Math.min(1, (taw - depletion) / (taw - raw)));
 
 // A daily RZWB transition is not fully described by depletion alone: water
 // held above field capacity must also survive until the next step.  Older
@@ -76,19 +82,14 @@ window.rzwbStep = (prev, dayWx, irrMm, params, field) => {
     }
   }
 
-  const ks_s = prev.Dr_s <= raw_s ? 1.0
-    : Math.max(0, (taw_s - prev.Dr_s) / Math.max(1, taw_s - raw_s));
-  const ks_d = prev.Dr_d <= raw_d ? 1.0
-    : Math.max(0, (taw_d - prev.Dr_d) / Math.max(1, taw_d - raw_d));
+  const ks_s = waterStress(prev.Dr_s, taw_s, raw_s);
+  const ks_d = waterStress(prev.Dr_d, taw_d, raw_d);
 
   const et0Resolved = window.resolveDailyET0(dayWx, field);
   const et0 = et0Resolved.value;
 
   const isFallow = field.status === 'fallow';
-  const ETc_s = isFallow ? et0 * 0.20 : et0 * kc * rootS * ks_s;
-  const ETc_d = isFallow ? et0 * 0.03 : et0 * kc * rootD * ks_d;
-
-  const rain = Math.max(0, Number(dayWx.rain) || 0);
+  const rain = dayWx.synthetic ? 0 : Math.max(0, Number(dayWx.rain) || 0);
   const Pe   = +window.calcEffectiveRain(rain).toFixed(1);
 
   const Dr_s_before = +prev.Dr_s.toFixed(1);
@@ -99,6 +100,8 @@ window.rzwbStep = (prev, dayWx, irrMm, params, field) => {
   const prevSurplus_d = prev.surplus_d || 0;
 
   const effPrevDr_s = prev.Dr_s - prevSurplus_s;
+  const ETc_s = Math.min(et0 * (isFallow ? 0.20 : kc * rootS * ks_s),
+    Math.max(0, taw_s - effPrevDr_s + Pe + irrMm));
   const rawDr_s = effPrevDr_s - Pe - irrMm + ETc_s;
 
   let percToDeep = 0, Dr_s, surplus_s_out = 0;
@@ -127,6 +130,8 @@ window.rzwbStep = (prev, dayWx, irrMm, params, field) => {
   // İCAT EDİLMEDİ — mevcut derin-katman taşma mantığı kullanıldı.
 
   const effPrevDr_d = prev.Dr_d - prevSurplus_d;
+  const ETc_d = Math.min(et0 * (isFallow ? 0.03 : kc * rootD * ks_d),
+    Math.max(0, taw_d - effPrevDr_d + percToDeep));
   const rawDr_d = effPrevDr_d - percToDeep + ETc_d;
 
   let percBelowRoot = 0, Dr_d, surplus_d_out = 0;
@@ -153,7 +158,8 @@ window.rzwbStep = (prev, dayWx, irrMm, params, field) => {
     kc:   +kc.toFixed(3),
     Ks_s: +ks_s.toFixed(3), Ks_d: +ks_d.toFixed(3),
     ETc_s: +ETc_s.toFixed(1), ETc_d: +ETc_d.toFixed(1),
-    et0: +et0.toFixed(1), et0Source: et0Resolved.source, rain: +rain.toFixed(1),
+    et0: +et0.toFixed(1), et0Source: et0Resolved.source, rain: dayWx.synthetic ? null : +rain.toFixed(1),
+    estimatedWeather: Boolean(dayWx.synthetic),
     Pe, irr: +irrMm.toFixed(1),
     perc: +percToDeep.toFixed(1),
     percDeep: percBelowRoot,
@@ -236,14 +242,16 @@ window.resolveRZWBBootstrapState = (field, params, today, cutoff90str) => {
   const agroDeep  = SATC[field.id]?.data?.soilMDeep;
   const satAt     = SATC[field.id]?.at;
   const satDateStr = satAt ? window.dateKey(new Date(satAt)) : null;
-  const satUsable = agroMid > 0.01 && satDateStr
+  const satUsable = agroMid > 0.01 && agroMid <= 1 && satDateStr
     && satDateStr >= earliestClamped && satDateStr <= today;
 
   let bootstrapSource, bootstrapDate, initDr_s, initDr_d, anchorRecord = null, satCalibrated = false;
 
   if (satUsable) {
-    const sat_moist_s = Math.min(fcs, agroMid * fcs * 1.15);
-    const sat_moist_d = Math.min(fcd, (agroDeep || agroMid * 0.88) * fcd);
+    // Modelled volumetric moisture is a proxy for each layer's mean.
+    const sat_moist_s = Math.min(fcs, agroMid * SURFACE_DEPTH_MM);
+    const deepVol = agroDeep > 0 && agroDeep <= 1 ? agroDeep : agroMid;
+    const sat_moist_d = Math.min(fcd, deepVol * DEEP_DEPTH_MM);
     initDr_s = Math.min(taw_s, Math.max(0, fcs - sat_moist_s));
     initDr_d = Math.min(taw_d, Math.max(0, fcd - sat_moist_d));
     bootstrapSource = 'open-meteo-soil-model';
@@ -447,9 +455,11 @@ window.calcSoilRZWB = async (field, force = false) => {
   let repaired = false;
   const wxByDate = Object.fromEntries(wxAll.map(d => [d.date, d]));
   ({ ledger } = window.normalizeRZWBLedger(ledger, field.name || field.id));
-  const repairFrom = ledger.findIndex(rec =>
-    wxByDate[rec.date] && window.isIncompleteRZWBRecord(rec, irrMap[rec.date] || 0)
-  );
+  const repairFrom = ledger.findIndex(rec => {
+    const weather = wxByDate[rec.date];
+    return weather && ((rec.estimatedWeather && !weather.synthetic) ||
+      window.isIncompleteRZWBRecord(rec, irrMap[rec.date] || 0));
+  });
 
   if(repairFrom > 0) {
     // ── ÖNCELİK 6 (repairFrom > 0): önceki GEÇERLİ kayıttan devam et ──
@@ -551,6 +561,8 @@ window.calcSoilRZWB = async (field, force = false) => {
   const moist_s_out = Math.max(0, todayRec.moist_s ?? 0);
   const moist_d_out = Math.max(0, todayRec.moist_d ?? 0);
 
+  const currentKsS = waterStress(todayRec.Dr_s, taw_s, params.raw_s);
+  const currentKsD = waterStress(todayRec.Dr_d, taw_d, params.raw_d);
   const result = {
     surface: {
       pct:   pct_s_out,
@@ -559,7 +571,7 @@ window.calcSoilRZWB = async (field, force = false) => {
       Dr:    todayRec.Dr_s,
       taw:   taw_s,
       raw:   params.raw_s,
-      Ks:    todayRec.Ks_s ?? 1,
+      Ks:    currentKsS,
     },
     deep: {
       pct:   pct_d_out,
@@ -568,11 +580,11 @@ window.calcSoilRZWB = async (field, force = false) => {
       Dr:    todayRec.Dr_d,
       taw:   taw_d,
       raw:   params.raw_d,
-      Ks:    todayRec.Ks_d ?? 1,
+      Ks:    currentKsD,
     },
     et:           window.agrd(field.crop).et,
     kc:           todayRec.kc ?? 0.7,
-    Ks:           Math.min(todayRec.Ks_s ?? 1, todayRec.Ks_d ?? 1),
+    Ks:           Math.min(currentKsS, currentKsD),
     ETc:          +((todayRec.ETc_s ?? 0) + (todayRec.ETc_d ?? 0)).toFixed(1),
     log:          ledger.slice(-7),
     params,
@@ -703,31 +715,36 @@ window.calcIrrigationNeed = (field, s) => {
   const triggerPct = Math.max(0, Math.min(100, Math.round(((fcs - raw_s) / Math.max(1, fcs)) * 100)));
   const targetDepletion = tawTotal * 0.10;
   const deficitMm   = Math.round(Math.max(0, DrTotal - targetDepletion));
-  const wx      = WXC[field.id]?.days || simWX(field.lat, field.lon);
+  const forecast = WXC[field.id];
+  const wx      = forecast?.src === 'sim' ? [] : forecast?.days || [];
   const today   = tstr();
   const futWx   = wx.filter(d => d.date > today).slice(0, 7);
-  const futR    = futWx.reduce((t, d) => t + d.rain, 0);
+  const futR    = futWx.reduce((t, d) => t + Math.max(0, Number(d.rain) || 0), 0);
   const futPe   = futWx.reduce((t, d) => t + window.calcEffectiveRain(d.rain), 0);
   const currentKc = Math.max(0, Number(s.kc) || 0.7);
   const futET   = futWx.reduce((t, d) => t + window.resolveDailyET0(d, field).value * currentKc, 0);
   const netBalance = futPe - futET;
-  const effRain    = Math.min(deficitMm, futPe);
-  const recommendedMm = Math.round(Math.max(0, deficitMm - effRain));
-  const lastLog     = s.log?.[s.log.length - 1];
-  const dailyUse    = lastLog
-    ? Math.max(0.5, (lastLog.ETc_s ?? 0) + (lastLog.ETc_d ?? 0))
-    : Math.max(0.5, s.ETc ?? s.et);
-  const daysUntilCritical = Math.max(0, Math.round((rawTotal - DrTotal) / dailyUse));
-  const stressLabel = Ks < 0.5 ? 'Ağır stres' : Ks < 0.8 ? 'Orta stres'
-    : Ks < 1 ? 'Hafif stres' : 'Stres yok';
-  const belowRaw   = DrTotal > rawTotal;
   const critical   = DrTotal >= tawTotal * 0.90;
   const stressed   = Ks < 0.8;
+  const belowRaw   = DrTotal >= rawTotal;
+  const tomorrow = new Date(today + 'T12:00:00Z');
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const nearRain = futWx.filter(day => day.date <= tomorrow.toISOString().slice(0, 10));
+  const nearBalance = nearRain.reduce((balance, day) =>
+    balance + window.calcEffectiveRain(day.rain) - window.resolveDailyET0(day, field).value * currentKc, 0);
+  const recommendedMm = critical || stressed ? deficitMm
+    : belowRaw ? Math.max(0, Math.round(deficitMm - Math.max(0, nearBalance))) : 0;
+  const lastLog     = s.log?.[s.log.length - 1];
+  const recentUse = lastLog ? (lastLog.ETc_s ?? 0) + (lastLog.ETc_d ?? 0) : s.ETc;
+  const dailyUse = Math.max(0.5, recentUse || s.et || 0);
+  const daysUntilCritical = Math.max(0, Math.ceil((0.90 * tawTotal - DrTotal) / dailyUse));
+  const stressLabel = Ks < 0.5 ? 'Ağır stres' : Ks < 0.8 ? 'Orta stres'
+    : Ks < 1 ? 'Hafif stres' : 'Stres yok';
   let urgency, label;
   if (critical)                        { urgency = 'kritik'; label = 'ACİL — kök bölgesi kritik, hemen sulayın'; }
   else if (stressed)                   { urgency = 'stres';  label = `Bitki su stresi çekiyor (Ks=${Ks.toFixed(2)}) — sulama gerekli`; }
-  else if (belowRaw && netBalance < 0) { urgency = 'öneri';  label = 'RAW eşiği aşıldı, yağış beklenmez — sulama planlanmalı'; }
-  else if (belowRaw)                   { urgency = 'izle';   label = 'RAW eşiği aşıldı, yağış bekleniyor — izleyin'; }
+  else if (belowRaw && recommendedMm)  { urgency = 'öneri';  label = 'RAW eşiğine ulaşıldı — sulama planlanmalı'; }
+  else if (belowRaw)                   { urgency = 'izle';   label = 'RAW eşiğine ulaşıldı — yarına kadar beklenen yağışı izleyin'; }
   else                                 { urgency = 'yok';    label = 'Yeterli nem — sulamaya şu an gerek yok'; }
   return {
     needsIrrigation: belowRaw || critical || stressed,
@@ -738,6 +755,7 @@ window.calcIrrigationNeed = (field, s) => {
     deficitMm, recommendedMm,
     netBalance7d: Math.round(netBalance), futRain7d: Math.round(futR),
     futEffectiveRain7d: Math.round(futPe), futET7d: Math.round(futET),
+    forecastDays: futWx.length,
     daysUntilCritical,
   };
 };

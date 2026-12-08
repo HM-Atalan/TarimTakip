@@ -3,6 +3,7 @@
 // ============================================================
 
 window.calcDailyGDD = (cropParams, day) => {
+  if (day?.tmax == null || day?.tmin == null) return null;
   const tmax = Number(day?.tmax);
   const tmin = Number(day?.tmin);
   if (![tmax, tmin].every(Number.isFinite) || tmax < tmin) return null;

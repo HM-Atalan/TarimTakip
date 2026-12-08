@@ -30,10 +30,10 @@ window.fetchWXHistory = async (field) => {
     const data = await r.json();
     const days = (data.daily?.time || []).map((t, i) => ({
       date:  t,
-      tmax:  Math.round(data.daily.temperature_2m_max[i] ?? 25),
-      tmin:  Math.round(data.daily.temperature_2m_min[i] ?? 12),
+      tmax:  data.daily.temperature_2m_max[i] ?? null,
+      tmin:  data.daily.temperature_2m_min[i] ?? null,
       rain:  +(data.daily.precipitation_sum[i] || 0).toFixed(1),
-      et0:   +(data.daily.et0_fao_evapotranspiration?.[i] || 0).toFixed(1),
+      et0:   data.daily.et0_fao_evapotranspiration?.[i] ?? null,
       solar: +(data.daily.shortwave_radiation_sum?.[i] || 0).toFixed(1),
     })).filter(d => d.date >= sd);
     const cutoffStr = sd;
@@ -55,7 +55,7 @@ window.fetchWXHistory = async (field) => {
 window.saveWXHistoryLocal = (fieldId, days) => {
   try {
     const compact = days.map(d => [d.date, d.tmax, d.tmin,
-      +(d.rain).toFixed(1), +(d.et0).toFixed(1)]);
+      +(d.rain).toFixed(1), d.et0 == null ? null : +d.et0.toFixed(1)]);
     localStorage.setItem('tt_wxh_' + fieldId, JSON.stringify(compact));
   } catch(e) {}
 };
@@ -77,7 +77,7 @@ window.getBestWXDays = (field) => {
   const combined = {};
   fallback.forEach(d => { combined[d.date] = d; });
   hist.forEach(d => { combined[d.date] = d; });
-  curr.forEach(d => { combined[d.date] = { ...combined[d.date], ...d }; });
+  curr.filter(d => !d.synthetic).forEach(d => { combined[d.date] = d; });
   return Object.values(combined).sort((a, b) => a.date.localeCompare(b.date));
 };
 
@@ -92,7 +92,7 @@ window.simWX = (lat, lon) => {
     const tmin = tmax-Math.round(5+sd%7);
     const date = window.dateKey(d);
     const et0 = window.calcFallbackET0({ date, tmax, tmin }, lat);
-    days.push({date,tmax,tmin,rain,wind:Math.round(8+sd%22),code:rain>5?63:rain>0?80:sd>60?2:0,et0:+et0.toFixed(1),et0Source:'fao56-hargreaves-fallback'});
+    days.push({date,tmax,tmin,rain,wind:Math.round(8+sd%22),code:rain>5?63:rain>0?80:sd>60?2:0,et0:+et0.toFixed(1),synthetic:true});
   }
   return days;
 };
@@ -106,9 +106,9 @@ window.fetchWX = async (field) => {
     const r=await fetch(url); if(!r.ok) throw new Error('HTTP '+r.status);
     const d=await r.json();
     const days=d.daily.time.map((t,i)=>({
-      date:t,tmax:Math.round(d.daily.temperature_2m_max[i]),tmin:Math.round(d.daily.temperature_2m_min[i]),
+      date:t,tmax:d.daily.temperature_2m_max[i] ?? null,tmin:d.daily.temperature_2m_min[i] ?? null,
       rain:+(d.daily.precipitation_sum[i]||0).toFixed(1),wind:Math.round(d.daily.windspeed_10m_max[i]),
-      code:d.daily.weathercode[i],et0:+(d.daily.et0_fao_evapotranspiration?.[i]||0).toFixed(1)
+      code:d.daily.weathercode[i],et0:d.daily.et0_fao_evapotranspiration?.[i] ?? null
     }));
     window.WXC[id]={days,src:'om',at:Date.now()};
     setBadge('wxsrc','om','ok','Open-Meteo ✓');

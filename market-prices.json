@@ -1,57 +1,1417 @@
 {
-  "schemaVersion": 1,
-  "generatedAt": null,
-  "updatedSources": 0,
-  "sources": [
+  "haller": [
     {
-      "id": "antalya",
-      "name": "Antalya Büyükşehir Belediyesi",
-      "priceType": "Günlük toptancı hal fiyatı · min–maks",
-      "url": "https://antalya.bel.tr/tr/halden-gunluk-fiyatlar",
-      "status": "unavailable",
-      "date": null,
-      "records": [],
-      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
+      "hal": "İstanbul Hali",
+      "tarih": "2026-12-08",
+      "fiyatlar": [
+        {
+          "urun": "Ananas",
+          "birim": "adet",
+          "en_dusuk": 88,
+          "en_yuksek": 106
+        },
+        {
+          "urun": "Armut",
+          "birim": "kg",
+          "en_dusuk": 32,
+          "en_yuksek": 62
+        },
+        {
+          "urun": "Avokado",
+          "birim": "adet",
+          "en_dusuk": 40,
+          "en_yuksek": 55
+        },
+        {
+          "urun": "Ayva",
+          "birim": "kg",
+          "en_dusuk": 26,
+          "en_yuksek": 52
+        },
+        {
+          "urun": "Balkabağı",
+          "birim": "kg",
+          "en_dusuk": 32,
+          "en_yuksek": 37
+        },
+        {
+          "urun": "Biber",
+          "birim": "kg",
+          "en_dusuk": 28,
+          "en_yuksek": 119
+        },
+        {
+          "urun": "Böğürtlen",
+          "birim": "kg",
+          "en_dusuk": 2713,
+          "en_yuksek": 3079
+        },
+        {
+          "urun": "Brokoli",
+          "birim": "kg",
+          "en_dusuk": 56,
+          "en_yuksek": 69
+        },
+        {
+          "urun": "Brüksel Lahanası",
+          "birim": "kg",
+          "en_dusuk": 73,
+          "en_yuksek": 78
+        },
+        {
+          "urun": "Çilek",
+          "birim": "kg",
+          "en_dusuk": 299,
+          "en_yuksek": 402
+        },
+        {
+          "urun": "Dereotu",
+          "birim": "demet",
+          "en_dusuk": 12,
+          "en_yuksek": 19
+        },
+        {
+          "urun": "Domates",
+          "birim": "kg",
+          "en_dusuk": 26,
+          "en_yuksek": 77
+        },
+        {
+          "urun": "Elma",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 58
+        },
+        {
+          "urun": "Enginar",
+          "birim": "adet",
+          "en_dusuk": 152,
+          "en_yuksek": 164
+        },
+        {
+          "urun": "Erik",
+          "birim": "kg",
+          "en_dusuk": 27,
+          "en_yuksek": 51
+        },
+        {
+          "urun": "Taze Fasulye",
+          "birim": "kg",
+          "en_dusuk": 86,
+          "en_yuksek": 113
+        },
+        {
+          "urun": "Greyfurt",
+          "birim": "kg",
+          "en_dusuk": 26,
+          "en_yuksek": 31
+        },
+        {
+          "urun": "Havuç",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 39
+        },
+        {
+          "urun": "Hindistan Cevizi",
+          "birim": "adet",
+          "en_dusuk": 80,
+          "en_yuksek": 90
+        },
+        {
+          "urun": "Ispanak",
+          "birim": "kg",
+          "en_dusuk": 28,
+          "en_yuksek": 46
+        },
+        {
+          "urun": "Kabak",
+          "birim": "kg",
+          "en_dusuk": 41,
+          "en_yuksek": 82
+        },
+        {
+          "urun": "Karalahana",
+          "birim": "kg",
+          "en_dusuk": 41,
+          "en_yuksek": 45
+        },
+        {
+          "urun": "Karnabahar",
+          "birim": "kg",
+          "en_dusuk": 38,
+          "en_yuksek": 55
+        },
+        {
+          "urun": "Karpuz",
+          "birim": "kg",
+          "en_dusuk": 58,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Kavun",
+          "birim": "kg",
+          "en_dusuk": 47,
+          "en_yuksek": 51
+        },
+        {
+          "urun": "Kereviz",
+          "birim": "kg",
+          "en_dusuk": 31,
+          "en_yuksek": 38
+        },
+        {
+          "urun": "Kestane",
+          "birim": "kg",
+          "en_dusuk": 284,
+          "en_yuksek": 328
+        },
+        {
+          "urun": "Kırmızı Lahana",
+          "birim": "kg",
+          "en_dusuk": 14,
+          "en_yuksek": 23
+        },
+        {
+          "urun": "Kivi",
+          "birim": "kg",
+          "en_dusuk": 52,
+          "en_yuksek": 83
+        },
+        {
+          "urun": "Kuzukulağı",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 25
+        },
+        {
+          "urun": "Beyaz Lahana",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 19
+        },
+        {
+          "urun": "Limon",
+          "birim": "kg",
+          "en_dusuk": 16,
+          "en_yuksek": 43
+        },
+        {
+          "urun": "Mandalina",
+          "birim": "kg",
+          "en_dusuk": 14,
+          "en_yuksek": 49
+        },
+        {
+          "urun": "Mango",
+          "birim": "adet",
+          "en_dusuk": 94,
+          "en_yuksek": 115
+        },
+        {
+          "urun": "Mantar",
+          "birim": "kg",
+          "en_dusuk": 134,
+          "en_yuksek": 176
+        },
+        {
+          "urun": "Marul",
+          "birim": "adet",
+          "en_dusuk": 35,
+          "en_yuksek": 66
+        },
+        {
+          "urun": "Maydanoz",
+          "birim": "demet",
+          "en_dusuk": 7,
+          "en_yuksek": 17
+        },
+        {
+          "urun": "Muşmula",
+          "birim": "kg",
+          "en_dusuk": 44,
+          "en_yuksek": 54
+        },
+        {
+          "urun": "Muz",
+          "birim": "kg",
+          "en_dusuk": 55,
+          "en_yuksek": 73
+        },
+        {
+          "urun": "Nane",
+          "birim": "demet",
+          "en_dusuk": 14,
+          "en_yuksek": 19
+        },
+        {
+          "urun": "Nar",
+          "birim": "kg",
+          "en_dusuk": 26,
+          "en_yuksek": 64
+        },
+        {
+          "urun": "Pancar",
+          "birim": "kg",
+          "en_dusuk": 23,
+          "en_yuksek": 28
+        },
+        {
+          "urun": "Patates",
+          "birim": "kg",
+          "en_dusuk": 27,
+          "en_yuksek": 48
+        },
+        {
+          "urun": "Patlıcan",
+          "birim": "kg",
+          "en_dusuk": 39,
+          "en_yuksek": 88
+        },
+        {
+          "urun": "Pazı",
+          "birim": "kg",
+          "en_dusuk": 32,
+          "en_yuksek": 41
+        },
+        {
+          "urun": "Pırasa",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 48
+        },
+        {
+          "urun": "Pitaya (Ejder Meyvesi)",
+          "birim": "adet",
+          "en_dusuk": 140,
+          "en_yuksek": 167
+        },
+        {
+          "urun": "Portakal",
+          "birim": "kg",
+          "en_dusuk": 18,
+          "en_yuksek": 35
+        },
+        {
+          "urun": "Fesleğen (Reyhan)",
+          "birim": "demet",
+          "en_dusuk": 19,
+          "en_yuksek": 28
+        },
+        {
+          "urun": "Roka",
+          "birim": "demet",
+          "en_dusuk": 17,
+          "en_yuksek": 33
+        },
+        {
+          "urun": "Salatalık",
+          "birim": "kg",
+          "en_dusuk": 67,
+          "en_yuksek": 123
+        },
+        {
+          "urun": "Sarımsak",
+          "birim": "kg",
+          "en_dusuk": 128,
+          "en_yuksek": 144
+        },
+        {
+          "urun": "Semizotu",
+          "birim": "kg",
+          "en_dusuk": 49,
+          "en_yuksek": 57
+        },
+        {
+          "urun": "Kuru Soğan",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 53
+        },
+        {
+          "urun": "Tere",
+          "birim": "demet",
+          "en_dusuk": 18,
+          "en_yuksek": 26
+        },
+        {
+          "urun": "Trabzon Hurması",
+          "birim": "kg",
+          "en_dusuk": 22,
+          "en_yuksek": 53
+        },
+        {
+          "urun": "Turp",
+          "birim": "kg",
+          "en_dusuk": 27,
+          "en_yuksek": 34
+        },
+        {
+          "urun": "Üzüm",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 86
+        },
+        {
+          "urun": "Yaban Mersini",
+          "birim": "kg",
+          "en_dusuk": 905,
+          "en_yuksek": 1239
+        },
+        {
+          "urun": "Yer Elması",
+          "birim": "kg",
+          "en_dusuk": 49,
+          "en_yuksek": 55
+        },
+        {
+          "urun": "Yeşil Soğan",
+          "birim": "kg",
+          "en_dusuk": 38,
+          "en_yuksek": 71
+        },
+        {
+          "urun": "Zencefil",
+          "birim": "kg",
+          "en_dusuk": 206,
+          "en_yuksek": 223
+        },
+        {
+          "urun": "Armut (Ankara)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 45,
+          "en_yuksek": 52
+        },
+        {
+          "urun": "Armut (Deveci)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 37,
+          "en_yuksek": 53
+        },
+        {
+          "urun": "Armut (Santamaria)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 62
+        },
+        {
+          "urun": "Avokado (Avakado)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 40,
+          "en_yuksek": 55
+        },
+        {
+          "urun": "Balkabağı (Bal Kabak)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 32,
+          "en_yuksek": 37
+        },
+        {
+          "urun": "Biber (Capia)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 48,
+          "en_yuksek": 94
+        },
+        {
+          "urun": "Biber (Dolma)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 64
+        },
+        {
+          "urun": "Biber (Köy)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 48,
+          "en_yuksek": 66
+        },
+        {
+          "urun": "Biber (Renkli)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 76,
+          "en_yuksek": 91
+        },
+        {
+          "urun": "Biber (Sivri)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 36,
+          "en_yuksek": 87
+        },
+        {
+          "urun": "Biber (Sivri Kıl)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 98,
+          "en_yuksek": 119
+        },
+        {
+          "urun": "Biber (Çarli)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 28,
+          "en_yuksek": 49
+        },
+        {
+          "urun": "Brüksel Lahanası (Lahana)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 73,
+          "en_yuksek": 78
+        },
+        {
+          "urun": "Domates (Kokteyl)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 43,
+          "en_yuksek": 91
+        },
+        {
+          "urun": "Domates (Pembe)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 63,
+          "en_yuksek": 79
+        },
+        {
+          "urun": "Domates (Salkım)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 66,
+          "en_yuksek": 76
+        },
+        {
+          "urun": "Domates (Çeri)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 98,
+          "en_yuksek": 132
+        },
+        {
+          "urun": "Elma (Amasya)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 43,
+          "en_yuksek": 58
+        },
+        {
+          "urun": "Elma (Golden)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 43
+        },
+        {
+          "urun": "Elma (Gransimit)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 36,
+          "en_yuksek": 51
+        },
+        {
+          "urun": "Elma (Starkin)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 38,
+          "en_yuksek": 48
+        },
+        {
+          "urun": "Erik (Anjelik)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 44,
+          "en_yuksek": 51
+        },
+        {
+          "urun": "Havuç (Beypazarı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 31,
+          "en_yuksek": 37
+        },
+        {
+          "urun": "Havuç (I)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 39
+        },
+        {
+          "urun": "Havuç (İri)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 36
+        },
+        {
+          "urun": "Kabak (Sakız)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 41,
+          "en_yuksek": 82
+        },
+        {
+          "urun": "Karalahana (Kara Lahana)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 41,
+          "en_yuksek": 45
+        },
+        {
+          "urun": "Karpuz (1 Kalite)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 58,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Kivi (Yerli)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 52,
+          "en_yuksek": 83
+        },
+        {
+          "urun": "Kuru Soğan (Kırmızı Balık)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 49,
+          "en_yuksek": 53
+        },
+        {
+          "urun": "Kuzukulağı (Kuzu Kulağı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 25
+        },
+        {
+          "urun": "Limon (Enter)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 26
+        },
+        {
+          "urun": "Limon (Lamas)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 33,
+          "en_yuksek": 43
+        },
+        {
+          "urun": "Limon (Mayer)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 23
+        },
+        {
+          "urun": "Mandalina (Satsuma)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 49
+        },
+        {
+          "urun": "Marul (Göbek Salata)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 37,
+          "en_yuksek": 49
+        },
+        {
+          "urun": "Marul (Kıvırcık)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 37,
+          "en_yuksek": 61
+        },
+        {
+          "urun": "Marul (Kıvırcık Kırmızı Lolorosso)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 35,
+          "en_yuksek": 43
+        },
+        {
+          "urun": "Marul (Salata Silor)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 107,
+          "en_yuksek": 131
+        },
+        {
+          "urun": "Muz (1 Kalite)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 77,
+          "en_yuksek": 102
+        },
+        {
+          "urun": "Muz (Yerli)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 55,
+          "en_yuksek": 73
+        },
+        {
+          "urun": "Nane (Tekli)",
+          "tip": "Konvansiyonel",
+          "birim": "demet",
+          "en_dusuk": 14,
+          "en_yuksek": 19
+        },
+        {
+          "urun": "Patlıcan (Bostan)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 76,
+          "en_yuksek": 83
+        },
+        {
+          "urun": "Patlıcan (I)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 39,
+          "en_yuksek": 88
+        },
+        {
+          "urun": "Pitaya (Ejder Meyvesi) (Ejder Meyvesi)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 140,
+          "en_yuksek": 167
+        },
+        {
+          "urun": "Portakal (Waşington)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 24,
+          "en_yuksek": 35
+        },
+        {
+          "urun": "Salatalık (I)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 67,
+          "en_yuksek": 123
+        },
+        {
+          "urun": "Sarımsak (Kuru)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 128,
+          "en_yuksek": 144
+        },
+        {
+          "urun": "Taze Fasulye (Yer)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 86,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Taze Fasulye (Çalı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 97,
+          "en_yuksek": 113
+        },
+        {
+          "urun": "Tere (Tereotu)",
+          "tip": "Konvansiyonel",
+          "birim": "demet",
+          "en_dusuk": 18,
+          "en_yuksek": 26
+        },
+        {
+          "urun": "Turp (Kırmızı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 27,
+          "en_yuksek": 34
+        },
+        {
+          "urun": "Üzüm (Siyah)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 68,
+          "en_yuksek": 86
+        },
+        {
+          "urun": "Üzüm (Çekirdeksiz)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 56
+        },
+        {
+          "urun": "Zencefil (Ginger)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 206,
+          "en_yuksek": 223
+        }
+      ]
     },
     {
-      "id": "izmir",
-      "name": "İzmir Büyükşehir Belediyesi",
-      "priceType": "Günlük toptancı hal fiyatı · min–maks",
-      "url": "https://openapi.izmir.bel.tr/",
-      "status": "unavailable",
-      "date": null,
-      "records": [],
-      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
-    },
-    {
-      "id": "tobb",
-      "name": "TOBB Ticaret Borsaları",
-      "priceType": "Günlük tescilli borsa işlemi · min–maks/ortalama",
-      "url": "https://borsa.tobb.org.tr/",
-      "status": "unavailable",
-      "date": null,
-      "records": [],
-      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
-    },
-    {
-      "id": "hks",
-      "name": "Ticaret Bakanlığı HKS (tarim.ai derlemesi)",
-      "priceType": "Türkiye geneli hacim ağırlıklı ortalama hal fiyatı",
-      "url": "https://tarim.ai/veri",
-      "status": "unavailable",
-      "date": null,
-      "records": [],
-      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
-    },
-    {
-      "id": "tzob",
-      "name": "TZOB üretici–market fiyatları (tarim.ai derlemesi)",
-      "priceType": "Aylık üretici ve market fiyatı",
-      "url": "https://tarim.ai/veri",
-      "status": "unavailable",
-      "date": null,
-      "records": [],
-      "error": "İlk GitHub Actions veri güncellemesi bekleniyor."
+      "hal": "İzmir Hali",
+      "tarih": "2026-12-08",
+      "fiyatlar": [
+        {
+          "urun": "Ananas",
+          "birim": "adet",
+          "en_dusuk": 100,
+          "en_yuksek": 150
+        },
+        {
+          "urun": "Armut",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 70
+        },
+        {
+          "urun": "Avokado",
+          "birim": "adet",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Ayva",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 70
+        },
+        {
+          "urun": "Balkabağı",
+          "birim": "kg",
+          "en_dusuk": 25,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Taze Barbunya",
+          "birim": "kg",
+          "en_dusuk": 60,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Biber",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 170
+        },
+        {
+          "urun": "Taze Börülce",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 180
+        },
+        {
+          "urun": "Brokoli",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Çilek",
+          "birim": "kg",
+          "en_dusuk": 250,
+          "en_yuksek": 500
+        },
+        {
+          "urun": "Deniz Börülcesi",
+          "birim": "adet",
+          "en_dusuk": 5,
+          "en_yuksek": 20
+        },
+        {
+          "urun": "Dereotu",
+          "birim": "bağ",
+          "en_dusuk": 6,
+          "en_yuksek": 12
+        },
+        {
+          "urun": "Domates",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 70
+        },
+        {
+          "urun": "Elma",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Erik",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Taze Fasulye",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 170
+        },
+        {
+          "urun": "Greyfurt",
+          "birim": "kg",
+          "en_dusuk": 25,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Havuç",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 30
+        },
+        {
+          "urun": "Hindistan Cevizi",
+          "birim": "adet",
+          "en_dusuk": 50,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Ispanak",
+          "birim": "kg",
+          "en_dusuk": 25,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "İthal Muz",
+          "birim": "kg",
+          "en_dusuk": 80,
+          "en_yuksek": 130
+        },
+        {
+          "urun": "Kabak",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 75
+        },
+        {
+          "urun": "Karnabahar",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 45
+        },
+        {
+          "urun": "Kavun",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 45
+        },
+        {
+          "urun": "Kereviz",
+          "birim": "kg",
+          "en_dusuk": 25,
+          "en_yuksek": 45
+        },
+        {
+          "urun": "Kestane",
+          "birim": "kg",
+          "en_dusuk": 200,
+          "en_yuksek": 300
+        },
+        {
+          "urun": "Kırmızı Lahana",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 20
+        },
+        {
+          "urun": "Kivi",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 80
+        },
+        {
+          "urun": "Beyaz Lahana",
+          "birim": "kg",
+          "en_dusuk": 10,
+          "en_yuksek": 15
+        },
+        {
+          "urun": "Limon",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 40
+        },
+        {
+          "urun": "Mandalina",
+          "birim": "kg",
+          "en_dusuk": 10,
+          "en_yuksek": 30
+        },
+        {
+          "urun": "Mango",
+          "birim": "adet",
+          "en_dusuk": 50,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Mantar",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 160
+        },
+        {
+          "urun": "Marul",
+          "birim": "adet",
+          "en_dusuk": 40,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Maydanoz",
+          "birim": "bağ",
+          "en_dusuk": 6,
+          "en_yuksek": 10
+        },
+        {
+          "urun": "Muz",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 80
+        },
+        {
+          "urun": "Nane",
+          "birim": "bağ",
+          "en_dusuk": 6,
+          "en_yuksek": 12
+        },
+        {
+          "urun": "Nar",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Pancar",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 25
+        },
+        {
+          "urun": "Patates",
+          "birim": "kg",
+          "en_dusuk": 24,
+          "en_yuksek": 38
+        },
+        {
+          "urun": "Patlıcan",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 110
+        },
+        {
+          "urun": "Pazı",
+          "birim": "adet",
+          "en_dusuk": 15,
+          "en_yuksek": 30
+        },
+        {
+          "urun": "Pırasa",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 45
+        },
+        {
+          "urun": "Portakal",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 35
+        },
+        {
+          "urun": "Fesleğen (Reyhan)",
+          "birim": "adet",
+          "en_dusuk": 20,
+          "en_yuksek": 35
+        },
+        {
+          "urun": "Roka",
+          "birim": "bağ",
+          "en_dusuk": 6,
+          "en_yuksek": 10
+        },
+        {
+          "urun": "Salatalık",
+          "birim": "kg",
+          "en_dusuk": 70,
+          "en_yuksek": 140
+        },
+        {
+          "urun": "Sarımsak",
+          "birim": "kg",
+          "en_dusuk": 80,
+          "en_yuksek": 150
+        },
+        {
+          "urun": "Semizotu",
+          "birim": "adet",
+          "en_dusuk": 10,
+          "en_yuksek": 20
+        },
+        {
+          "urun": "Kuru Soğan",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Tere",
+          "birim": "bağ",
+          "en_dusuk": 6,
+          "en_yuksek": 12
+        },
+        {
+          "urun": "Trabzon Hurması",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Turp",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 30
+        },
+        {
+          "urun": "Üzüm",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 80
+        },
+        {
+          "urun": "Yeşil Soğan",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 80
+        },
+        {
+          "urun": "Zencefil",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 250
+        },
+        {
+          "urun": "Armut (Deveci)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 70
+        },
+        {
+          "urun": "Armut (Diğer)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 55
+        },
+        {
+          "urun": "Armut (S Marıa)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 70
+        },
+        {
+          "urun": "Avokado (Avakado)",
+          "tip": "İthal",
+          "birim": "adet",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Balkabağı (Bal Kabak)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 25,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Biber (Dolma)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Biber (Köy Mazo)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 70
+        },
+        {
+          "urun": "Biber (Kıl Acı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 170
+        },
+        {
+          "urun": "Biber (Kırmızı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 60,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Biber (Sivri)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Biber (Çarliston)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Biber (Şili)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 80,
+          "en_yuksek": 130
+        },
+        {
+          "urun": "Domates (Beef)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 45,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Domates (Cherry)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 65,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Domates (Kokteyl)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 60,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Domates (Pembe)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 70,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Domates (Salkım)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Domates (Sera)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 40,
+          "en_yuksek": 70
+        },
+        {
+          "urun": "Elma (Arjantin)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Elma (Diğer)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Elma (Golden)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Elma (Gsmit)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 65,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Elma (Starking)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Erik (Anjelıka)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Fesleğen (Reyhan) (Reyhan)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 20,
+          "en_yuksek": 35
+        },
+        {
+          "urun": "Kivi (İthal)",
+          "tip": "İthal",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 140
+        },
+        {
+          "urun": "Kuru Soğan (Kırmızı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 35,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Limon (Lamas)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 40
+        },
+        {
+          "urun": "Marul (Aysberg)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 40,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Marul (Kıvırcık)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 40,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Marul (Lolorosso)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 45,
+          "en_yuksek": 60
+        },
+        {
+          "urun": "Muz (Yerli)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 80
+        },
+        {
+          "urun": "Patates (Calma)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 38
+        },
+        {
+          "urun": "Patlıcan (Topan)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 110
+        },
+        {
+          "urun": "Patlıcan (Uzun)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 100
+        },
+        {
+          "urun": "Salatalık (Silor)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 85,
+          "en_yuksek": 140
+        },
+        {
+          "urun": "Sarımsak (Kuru)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 80,
+          "en_yuksek": 150
+        },
+        {
+          "urun": "Semizotu (Semız Otu)",
+          "tip": "Konvansiyonel",
+          "birim": "adet",
+          "en_dusuk": 10,
+          "en_yuksek": 20
+        },
+        {
+          "urun": "Taze Fasulye (Ayşe)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 160
+        },
+        {
+          "urun": "Taze Fasulye (Çalı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 100,
+          "en_yuksek": 170
+        },
+        {
+          "urun": "Trabzon Hurması (Cennet Elması)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 30,
+          "en_yuksek": 50
+        },
+        {
+          "urun": "Turp (Kırmızı)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 15,
+          "en_yuksek": 30
+        },
+        {
+          "urun": "Üzüm (Beyaz)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 20,
+          "en_yuksek": 35
+        },
+        {
+          "urun": "Üzüm (Siyah)",
+          "tip": "Konvansiyonel",
+          "birim": "kg",
+          "en_dusuk": 50,
+          "en_yuksek": 80
+        }
+      ]
     }
   ]
 }

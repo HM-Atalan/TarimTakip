@@ -47,13 +47,14 @@ window.tstr = () => window.dateKey();
 // Penman-Monteith ET0 value is genuinely unavailable. Ra is calculated in
 // MJ m-2 day-1 and converted to equivalent evaporation (mm day-1).
 window.calcFallbackET0 = (dayWx, latitude) => {
+  if (dayWx?.tmax == null || dayWx?.tmin == null || latitude == null) return 0;
   const tmax = Number(dayWx?.tmax);
   const tmin = Number(dayWx?.tmin);
   const lat = Number(latitude);
-  const date = new Date(`${dayWx?.date || ''}T12:00:00`);
+  const date = new Date(`${dayWx?.date || ''}T00:00:00Z`);
   if (![tmax, tmin, lat].every(Number.isFinite) || Number.isNaN(date.getTime()) || tmax < tmin) return 0;
 
-  const start = new Date(date.getFullYear(), 0, 0);
+  const start = Date.UTC(date.getUTCFullYear(), 0, 0);
   const doy = Math.floor((date - start) / 86400000);
   const phi = Math.max(-90, Math.min(90, lat)) * Math.PI / 180;
   const dr = 1 + 0.033 * Math.cos((2 * Math.PI / 365) * doy);
@@ -68,6 +69,9 @@ window.calcFallbackET0 = (dayWx, latitude) => {
 };
 
 window.resolveDailyET0 = (dayWx, field) => {
+  if (dayWx?.synthetic && Number.isFinite(dayWx.et0)) {
+    return { value: dayWx.et0, source: 'estimated-weather' };
+  }
   if (Number.isFinite(dayWx?.et0) && dayWx.et0 >= 0) {
     return { value: dayWx.et0, source: 'fao56-penman-monteith' };
   }
@@ -79,8 +83,8 @@ window.resolveDailyET0 = (dayWx, field) => {
 
 window.calcEffectiveRain = (rainValue) => {
   const rain = Math.max(0, Number(rainValue) || 0);
-  const coefficient = rain > 30 ? 0.70 : rain > 15 ? 0.82 : rain > 5 ? 0.92 : 1.0;
-  return rain * coefficient;
+  return Math.min(rain, 5) + Math.min(Math.max(0, rain - 5), 10) * 0.92 +
+    Math.min(Math.max(0, rain - 15), 15) * 0.82 + Math.max(0, rain - 30) * 0.70;
 };
 
 const fd = s => s ? new Date(s+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'}) : '—';
@@ -126,6 +130,7 @@ window.areaToDecare = (field) => {
   const unit = field?.areaUnit || 'dönüm';
   if(unit === 'hektar') return area * 10;
   if(unit === 'm²' || unit === 'm2') return area / 1000;
+  if(unit === 'acre') return area * 4.0468564224;
   return area;
 };
 
@@ -153,18 +158,27 @@ window.parseIrrMm = (evt, fcs, field = null) => {
       mm = qty;
       break;
     case 'ton':              // ton / dönüm → 1 ton/da = 1mm
+    case 'ton/da':
       mm = qty;
       break;
+    case 'm3': {
+      const area = window.areaToDecare(field);
+      mm = area > 0 ? qty / area : 0;
+      break;
+    }
     case 'kg':                // kg / dönüm
     case 'lt':                  // litre / dönüm
+    case 'kg/da':
+    case 'lt/da':
     case 'dönüm':                // ₺/Dönüm seçilip miktar alanı da /da girilmişse
       mm = qty / 1000;           // 1000 kg veya lt / dönüm = 1mm
       break;
     case 'saat': {
       const debit = sm.includes('Damla')    ? 2.0
-        : sm.includes('Yağmurlama')         ? 5.0
+        : /mikro/i.test(sm)                ? 1.5
+        : /yağmurlama/i.test(sm)           ? 5.0
         : (sm.includes('Salma') || sm.includes('Karık')) ? 8.0
-        : sm.includes('Mikro')              ? 1.5 : 3.0;
+        : 3.0;
       const hours = sd > 0 ? sd : qty;
       mm = hours * debit;
       break;

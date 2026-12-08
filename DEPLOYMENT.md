@@ -31,7 +31,16 @@ firebase deploy --only firestore:rules,hosting
 
 Bu komut yalnız Spark planında kullanılabilen Firestore Rules ve Hosting'i dağıtır. Functions veya Storage dağıtımı yapmaz ve Blaze planı istemez.
 
-## GitHub'a gönderme
+## GitHub Pages ve hal fiyatları
+
+Depoda **Settings → Pages → Build and deployment → Source → GitHub Actions** seçin.
+`.github/workflows/update-market-data.yml`, `main` dalına gelen değişikliklerde ve günde dört kez siteyi yayımlar.
+Yayımlamadan önce İstanbul ve İzmir bültenlerini anahtarsız açık veri uç noktasından alır. Geçici kaynak hatasında son alınan bülten, kendi tarihiyle kullanılır.
+Türkiye geneli HKS ortalaması ana sayfada tarayıcıdan alınır. Her kart fiyatın kaynağını, bülten tarihini, birimini ve fiyat türünü gösterir.
+
+Yerelde veya Firebase Hosting'e elle yüklemeden önce belediye bültenlerini yenilemek için `npm run market:update` çalıştırın.
+GitHub Pages yayını Firebase Hosting'e dosya yüklemez. GitHub Pages üzerinden sunulan uygulama mevcut Firebase Authentication ve Firestore servislerini kullanır.
+Nem defterinin hesaplar arasında yalıtılıp aynı hesabın cihazlarında okunabilmesi için güncellenen Firestore kurallarını `firebase deploy --only firestore:rules` ile yayımlayın.
 
 Klasör henüz bir Git deposu değilse:
 

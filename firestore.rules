@@ -25,7 +25,8 @@ service cloud.firestore {
       allow create, update: if signedInAs(uid) && fieldId == request.resource.data.id && validField();
     }
     match /users/{uid}/rzwb/{fieldId} {
-      allow read, write: if signedInAs(uid)
+      allow get: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
         && request.resource.data.records is list
         && request.resource.data.records.size() <= 800;
     }

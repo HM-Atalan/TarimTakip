@@ -67,9 +67,13 @@ test('photos use Google Drive metadata and no local binary storage', () => {
   assert.ok(!read('firebase-config.js').includes('firebase-storage.js'));
 });
 
-test('dashboard market prices use an official anonymous open-data endpoint', () => {
+test('market sources are anonymous and work with GitHub Pages and Firebase Hosting', () => {
   assert.ok(read('index.html').includes('market-prices'));
   const market=read('market.js');
-  assert.ok(market.includes('https://openapi.izmir.bel.tr/api/ibb/halfiyatlari/sebzemeyve/'));
+  assert.ok(market.includes('https://tarim.ai/api/v1/urunler.json'));
+  assert.ok(market.includes("'./market-prices.json'"));
   assert.ok(market.includes('https://www.hal.gov.tr/Sayfalar/FiyatDetaylari.aspx'));
+  assert.ok(read('update-market-data.js').includes('https://haldebugun.com/api/son.json'));
+  assert.ok(read('.github/workflows/update-market-data.yml').includes('npm run market:update'));
+  assert.ok(read('firebase.json').includes('https://tarim.ai'));
 });

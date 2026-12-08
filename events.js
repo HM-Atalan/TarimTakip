@@ -2,12 +2,75 @@
 // events.js – Olay (sulama, gübre, ilaç vb.) yönetimi
 // ============================================================
 
-window.updEF = () => {
+const EVENT_UNITS = {
+  mm: ['mm', 'm³'], m3: ['m³', 'm³'], 'ton/da': ['ton/da', 'm³'],
+  'kg/da': ['kg/da', 'kg'], 'lt/da': ['L/da', 'L'], kg: ['kg', 'kg'], lt: ['L', 'L'],
+  ton: ['ton', 'ton'], adet: ['adet', 'adet'], kwh: ['kWh', 'kWh'], ml: ['mL', 'mL'],
+  saat: ['saat', 'saat'], dönüm: ['da', 'da'], toplam: ['Toplam', ''],
+};
+const EVENT_TYPES = {
+  sulama: ['mm', 'm3', 'ton/da', 'lt/da', 'kg/da'],
+  gübre: ['kg/da', 'lt/da', 'kg', 'lt', 'ton', 'toplam'],
+  ilaç: ['lt', 'ml', 'kg', 'lt/da', 'kg/da', 'toplam'],
+  yakıt: ['lt', 'kwh', 'toplam'],
+  hasat: ['toplam'], işçilik: ['toplam'],
+};
+const LEGACY_EVENT_UNITS = {
+  sulama: { toplam: 'mm', ton: 'ton/da', kg: 'kg/da', lt: 'lt/da' },
+  gübre: { kg: 'kg/da', lt: 'lt/da', ton: 'ton/da' },
+};
+
+window.updateEventUnitLabels = () => {
+  const type = qs('#e-type').value;
+  const unit = qs('#e-unit').value;
+  const [label, priceUnit] = EVENT_UNITS[unit] || [unit, ''];
+  qs('#e-qty').closest('.fg').hidden = unit === 'toplam';
+  qs('#e-unit').closest('.fg').hidden = ['hasat', 'işçilik'].includes(type);
+  qs('#e-qlbl').textContent = type === 'sulama' ? `Su miktarı (${label})` : `Miktar (${label})`;
+  qs('#e-clbl').textContent = type === 'işçilik' ? 'Günlük ücret (₺/kişi)'
+    : type === 'hasat' ? 'Toplam hasat maliyeti (₺)'
+    : priceUnit ? `Birim fiyat (₺/${priceUnit})` : 'Toplam maliyet (₺)';
+};
+
+window.updateFuelUnit = fuel => {
+  qs('#e-unit').value = fuel.includes('kWh') ? 'kwh' : 'lt';
+  window.updateEventUnitLabels();
+};
+
+window.updateHarvestPriceLabel = () => {
+  qs('#e-hp-label').textContent = `Satış fiyatı (₺/${qs('#e-hu').value})`;
+};
+
+window.eventAmounts = (event, field) => {
+  const { type, unit, qty, cost, extra } = event;
+  const area = window.areaToDecare(field);
+  let billable = unit === 'toplam' ? 1 : qty;
+  if (type === 'sulama' && EVENT_TYPES.sulama.includes(unit)) {
+    billable = unit === 'm3' ? qty : window.parseIrrMm(event, Infinity, field) * area;
+  } else if (type === 'işçilik') {
+    billable = Number(extra['e-wc'] || 0) * Number(extra['e-wd'] || 0);
+  } else if (type === 'hasat') {
+    billable = 1;
+  } else if (unit.endsWith('/da')) {
+    billable = qty * area;
+  }
+  const total = +(cost * billable).toFixed(2);
+  const revenue = type === 'hasat' ? +(Number(extra['e-hq'] || 0) * Number(extra['e-hp'] || 0)).toFixed(2) : 0;
+  return { total, revenue, profit: type === 'hasat' ? +(revenue - total).toFixed(2) : null };
+};
+
+window.updEF = (savedEvent) => {
   const type=qs('#e-type').value, df=qs('#e-dynfields');
-  const ql=qs('#e-qlbl'), cl=qs('#e-clbl'), us=qs('#e-unit');
+  const us = qs('#e-unit');
+  const savedUnit = savedEvent?.unit || '';
+  const unit = savedEvent?.unitVersion === 2 ? savedUnit : (LEGACY_EVENT_UNITS[type]?.[savedUnit] || savedUnit);
+  const options = [...(EVENT_TYPES[type] || ['toplam', 'dönüm', 'adet', 'saat', 'kg', 'lt', 'ton'])];
+  if (type === 'gübre' && unit === 'ton/da') options.unshift(unit);
+  if (unit && !options.includes(unit) && !['hasat', 'işçilik'].includes(type)) options.unshift(unit);
+  us.replaceChildren(...options.map(key => new Option(EVENT_UNITS[key]?.[0] || key, key)));
+  us.value = options.includes(unit) ? unit : options[0];
   if(type==='sulama'){
-    df.innerHTML=`<div class="fr"><div class="fg"><label>Sulama Yöntemi</label><select id="e-sm"><option>Damla sulama</option><option>Yağmurlama</option><option>Salma sulama</option><option>Karık sulama</option><option>Yüzey sulama</option><option>Mikro yağmurlama</option><option>El ile sulama</option></select></div><div class="fg"><label>Süre (saat)</label><input type="number" id="e-sd" placeholder="2" min="0" step="0.5"/></div></div><div class="hint" style="margin:-4px 0 8px;">💧 En doğru sonuç için <b>mm</b> birimini kullanın. ton/kg/litre girerseniz <b>dönüm başına</b> miktar olarak yorumlanır (ör. salma sulamada dönüme 40-80 ton tipiktir).</div>`;
-    if(ql)ql.textContent='Su Miktarı (mm)'; if(us)us.value='mm'; if(cl)cl.textContent='Birim Fiyat (₺/m³)';
+    df.innerHTML=`<div class="fr"><div class="fg"><label>Sulama Yöntemi</label><select id="e-sm"><option>Damla sulama</option><option>Yağmurlama</option><option>Salma sulama</option><option>Karık sulama</option><option>Yüzey sulama</option><option>Mikro yağmurlama</option><option>El ile sulama</option></select></div><div class="fg"><label>Süre (saat)</label><input type="number" id="e-sd" placeholder="2" min="0" step="0.5"/></div></div><div class="hint">1 mm su, dekar başına 1 m³ hacme karşılık gelir.</div>`;
   }else if(type==='gübre'){
     const fg={
       '── N GÜBRE (Azot) ──':['Üre (%46 N)','Amonyum Nitrat (%33 N)','CAN — Kalsiyum Amonyum Nitrat (%26 N)','Amonyum Sülfat (%21 N)','Amonyum Klorür (%25 N)'],
@@ -22,7 +85,6 @@ window.updEF = () => {
     };
     let opt=''; for(const [g,items] of Object.entries(fg)){ opt+=`<optgroup label="${g}">${items.map(i=>`<option>${i}</option>`).join('')}</optgroup>`; }
     df.innerHTML=`<div class="fr"><div class="fg"><label>Gübre Türü / Ürün</label><select id="e-ft">${opt}</select></div><div class="fg"><label>Uygulama Yöntemi</label><select id="e-fa"><option>Topraktan serpme</option><option>Topraktan karıştırma</option><option>Bant uygulaması</option><option>Fertigasyon (damla ile)</option><option>Yapraktan ilaçlama</option><option>Toprak enjeksiyonu</option><option>Tohum ilaçlama</option></select></div></div><div class="fg"><label>Ticari Ürün / Marka (opsiyonel)</label><input type="text" id="e-fbrand" placeholder="Ürün adı, formülasyon..."/></div>`;
-    if(ql)ql.textContent='Miktar (kg/da veya lt/da)'; if(us)us.value='kg'; if(cl)cl.textContent='Birim Fiyat (₺/kg)';
   }else if(type==='ilaç'){
     const pg={
       '── FUNGİSİT ──':['Bakır Sülfat — Bordo bulamacı','Bakır Hidroksit','Mankozeb','Metalaksil+Mankozeb','Tebukonazol','Trifloksistrobin','Azoksistrobin','Propikonazol','Iprodion','Boskalid','Fenheksamid','Kresoksim-metil','Difenokonazol','Penthiopyrad'],
@@ -35,20 +97,16 @@ window.updEF = () => {
     };
     let opt=''; for(const [g,items] of Object.entries(pg)){ opt+=`<optgroup label="${g}">${items.map(i=>`<option>${i}</option>`).join('')}</optgroup>`; }
     df.innerHTML=`<div class="fr"><div class="fg"><label>Aktif Madde</label><select id="e-pt">${opt}</select></div><div class="fg"><label>Ticari Ürün / Marka</label><input type="text" id="e-pn" placeholder="Ürün adı..."/></div></div><div class="fr"><div class="fg"><label>Hedef</label><input type="text" id="e-ptarget" placeholder="Zararlı / hastalık..."/></div><div class="fg"><label>Ekipman</label><select id="e-papp"><option>Sırt pülverizatörü</option><option>Traktör pülverizatörü</option><option>Atomizör</option><option>Toprak uygulaması</option><option>Damla sulama ile</option></select></div></div>`;
-    if(ql)ql.textContent='Toplam Miktar'; if(us)us.value='lt'; if(cl)cl.textContent='Birim Fiyat (₺/lt)';
   }else if(type==='yakıt'){
-    df.innerHTML=`<div class="fr"><div class="fg"><label>Yakıt Türü</label><select id="e-ft2"><option>Motorin</option><option>Benzin</option><option>LPG</option><option>Elektrik (kWh)</option></select></div><div class="fg"><label>Araç / Ekipman</label><input type="text" id="e-fv" placeholder="Traktör, sulama motoru..."/></div></div>`;
-    if(ql)ql.textContent='Miktar (lt veya kWh)'; if(us)us.value='lt'; if(cl)cl.textContent='Litre / kWh Fiyatı (₺)';
+    df.innerHTML=`<div class="fr"><div class="fg"><label>Yakıt Türü</label><select id="e-ft2" onchange="window.updateFuelUnit(this.value)"><option>Motorin</option><option>Benzin</option><option>LPG</option><option>Elektrik (kWh)</option></select></div><div class="fg"><label>Araç / Ekipman</label><input type="text" id="e-fv" placeholder="Traktör, sulama motoru..."/></div></div>`;
   }else if(type==='hasat'){
-    df.innerHTML=`<div class="fr"><div class="fg"><label>Hasat Miktarı</label><input type="number" id="e-hq" placeholder="0" min="0"/></div><div class="fg"><label>Hasat Birimi</label><select id="e-hu"><option>kg</option><option>ton</option><option>adet</option><option>kasa</option><option>çuval</option><option>balya</option></select></div></div><div class="fr"><div class="fg"><label>Satış Fiyatı (₺/kg)</label><input type="number" id="e-hp" placeholder="0" step="0.01"/></div><div class="fg"><label>Alıcı / Satış Yeri</label><input type="text" id="e-hb" placeholder="Pazar, hal, kooperatif..."/></div></div>`;
-    if(ql)ql.textContent='İşçilik Maliyeti'; if(us)us.value='toplam'; if(cl)cl.textContent='İşçilik (₺)';
+    df.innerHTML=`<div class="fr"><div class="fg"><label>Hasat Miktarı</label><input type="number" id="e-hq" placeholder="0" min="0" step="any"/></div><div class="fg"><label>Hasat Birimi</label><select id="e-hu" onchange="window.updateHarvestPriceLabel()"><option>kg</option><option>ton</option><option>adet</option><option>kasa</option><option>çuval</option><option>balya</option></select></div></div><div class="fr"><div class="fg"><label id="e-hp-label" for="e-hp">Satış fiyatı (₺/kg)</label><input type="number" id="e-hp" placeholder="0" min="0" step="0.01"/></div><div class="fg"><label>Alıcı / Satış Yeri</label><input type="text" id="e-hb" placeholder="Pazar, hal, kooperatif..."/></div></div>`;
   }else if(type==='işçilik'){
     df.innerHTML=`<div class="fr"><div class="fg"><label>İşçi Sayısı</label><input type="number" id="e-wc" placeholder="2" min="0"/></div><div class="fg"><label>Süre (gün)</label><input type="number" id="e-wd" placeholder="1" min="0" step="0.5"/></div></div>`;
-    if(ql)ql.textContent='Gün sayısı'; if(us)us.value='saat'; if(cl)cl.textContent='Günlük Ücret (₺/kişi)';
   }else{
     df.innerHTML='';
-    if(ql)ql.textContent='Miktar'; if(cl)cl.textContent='Birim Maliyet (₺)'; if(us)us.value='toplam';
   }
+  window.updateEventUnitLabels();
 };
 
 window.openEM = (editId) => {
@@ -58,10 +116,12 @@ window.openEM = (editId) => {
     const ev=(CUR.events||[]).find(e=>e.id===editId); if(!ev) return;
     qs('#e-date').value=ev.date||tstr(); qs('#e-type').value=ev.type||'diğer';
     qs('#e-notes').value=ev.notes||''; qs('#e-cost').value=ev.cost||'';
-    qs('#e-qty').value=ev.qty||''; qs('#e-unit').value=ev.unit||'toplam';
+    qs('#e-qty').value=ev.qty ?? '';
     qs('#e-status').value=ev.planned?'planned':'done';
-    updEF();
+    updEF(ev);
     if(ev.extra){ Object.entries(ev.extra).forEach(([k,v])=>{ const el=qs('#'+k); if(el) el.value=v; }); }
+    if(ev.type === 'hasat') window.updateHarvestPriceLabel();
+    if(ev.type === 'yakıt' && !ev.unitVersion && ev.extra?.['e-ft2']?.includes('kWh')) window.updateFuelUnit(ev.extra['e-ft2']);
   }else{
     qs('#e-date').value=tstr(); qs('#e-type').value='sulama';
     qs('#e-notes').value=''; qs('#e-cost').value=''; qs('#e-qty').value='';
@@ -71,29 +131,54 @@ window.openEM = (editId) => {
   qs('#m-event').classList.add('on');
 };
 
+window.describeEventQuantity = event => {
+  if (event.type === 'hasat') return [event.extra?.['e-hq'], event.extra?.['e-hu']].filter(Boolean).join(' ') || '—';
+  if (event.type === 'işçilik' && event.extra?.['e-wc'] && event.extra?.['e-wd']) {
+    return `${event.extra['e-wc']} kişi × ${event.extra['e-wd']} gün`;
+  }
+  const legacy = LEGACY_EVENT_UNITS[event.type]?.[event.unit] || event.unit;
+  const unit = event.unitVersion ? event.unit : event.type === 'yakıt' &&
+    event.extra?.['e-ft2']?.includes('kWh') ? 'kwh' : legacy;
+  return unit === 'toplam' || !event.qty ? '—' : `${event.qty} ${EVENT_UNITS[unit]?.[0] || unit || ''}`;
+};
+
 window.saveEvent = async () => {
   const dt=qs('#e-date').value; if(!dt){ toast('Tarih zorunludur',true); return; }
   if(!CUR) return;
   const eid=qs('#e-eid').value;
-  const qty=parseFloat(qs('#e-qty').value)||0;
+  const unit = qs('#e-unit').value;
+  const qty=unit === 'toplam' ? 0 : Number(qs('#e-qty').value);
   const cost=parseFloat(qs('#e-cost').value)||0;
   const extra={};
   ['e-sm','e-sd','e-ft','e-fa','e-fbrand','e-pn','e-pt','e-ptarget','e-papp','e-ft2','e-fv','e-hq','e-hu','e-hp','e-hb','e-wc','e-wd'].forEach(id=>{
     const el=qs('#'+id); if(el&&el.value) extra[id]=el.value;
   });
-  let revenue = 0, profit = null;
-  if(qs('#e-type').value === 'hasat') {
-    const harvestQty = parseFloat(extra['e-hq']) || 0;
-    const price = parseFloat(extra['e-hp']) || 0;
-    revenue = harvestQty * price;
-    profit = revenue - (cost * (qty||1));
-  }
   const evType = qs('#e-type').value;
-
   const oldEv = eid ? (CUR.events||[]).find(e=>e.id===eid) : null;
   const oldDate = oldEv?.date || null;
-
-  const ev={id:eid||gid(),date:dt,type:evType,notes:qs('#e-notes').value,cost,qty,unit:qs('#e-unit').value,planned:qs('#e-status').value==='planned',extra,total:+(cost*(qty||1)).toFixed(2), revenue, profit};
+  const ev = { id: eid || gid(), date: dt, type: evType, notes: qs('#e-notes').value,
+    cost, qty, unit, unitVersion: 2, planned: qs('#e-status').value === 'planned', extra };
+  if (['e-qty', 'e-cost', 'e-hq', 'e-hp', 'e-wc', 'e-wd'].some(id => {
+    const control = qs('#' + id);
+    return control && !control.closest('.fg').hidden && !control.validity.valid;
+  })) {
+    toast('Miktar, işçilik ve fiyat alanlarına geçerli bir değer girin.', true);
+    return;
+  }
+  const legacyUnit = LEGACY_EVENT_UNITS[evType]?.[oldEv?.unit] || oldEv?.unit;
+  const sameUnit = legacyUnit === unit || (evType === 'yakıt' && unit === 'kwh' &&
+    oldEv?.extra?.['e-ft2']?.includes('kWh') && legacyUnit === 'lt');
+  const historicalAmounts = oldEv && !oldEv.unitVersion && oldEv.type === evType &&
+    (sameUnit || ['hasat', 'işçilik'].includes(evType)) && (unit === 'toplam' || Number(oldEv.qty || 0) === qty) &&
+    Number(oldEv.cost || 0) === cost && ['e-hq','e-hu','e-hp','e-wc','e-wd'].every(key => String(oldEv.extra?.[key] ?? '') === String(extra[key] ?? ''));
+  const requiresArea = unit.endsWith('/da') || (evType === 'sulama' && (unit === 'm3' || (unit === 'mm' && cost > 0)));
+  if (!historicalAmounts && requiresArea && window.areaToDecare(CUR) <= 0) {
+    toast('Bu birim için tarla alanını girin.', true);
+    return;
+  }
+  Object.assign(ev, historicalAmounts
+    ? { total: oldEv.total ?? cost * (Number(oldEv.qty) || 1), revenue: oldEv.revenue ?? 0, profit: oldEv.profit ?? null }
+    : window.eventAmounts(ev, CUR));
   if(eid){ const idx=(CUR.events||[]).findIndex(e=>e.id===eid); if(idx>=0) CUR.events[idx]=ev; else (CUR.events=CUR.events||[]).push(ev); }
   else (CUR.events=CUR.events||[]).push(ev);
   CUR.events.sort((a,b)=>b.date.localeCompare(a.date));
@@ -269,13 +354,13 @@ window.renderEvTab = (field) => {
     tb.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--text3);">🔍 Filtreyle eşleşen kayıt yok.</td></tr>`;
   }else{
     tb.innerHTML=pageItems.map(e=>{
-      const total=e.total||(e.cost*(e.qty||1));
+      const total=e.total ?? ((e.cost || 0) * (e.qty || 1));
       const extra=e.extra?Object.entries(e.extra).filter(([k])=>['e-ft','e-pn','e-sm','e-ft2','e-fbrand'].includes(k)).map(([,v])=>v).join(' · '):'';
       return`<tr>
         <td style="white-space:nowrap;">${fd(e.date)}</td>
         <td><span>${EVI[e.type]||'📝'}</span> ${e.type}${e.planned?'<br/><span class="tag tb" style="font-size:9px;">Planlandı</span>':''}</td>
         <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${extra?`<small style="color:var(--text3);">${window.esc(extra)}</small><br/>`:''}${window.esc(e.notes||'—')}</td>
-        <td>${e.qty||'—'} ${e.unit||''}</td>
+        <td>${window.esc(window.describeEventQuantity(e))}</td>
         <td>${e.cost?e.cost.toLocaleString('tr-TR')+'₺':'—'}</td>
         <td style="font-weight:600;">${total?Math.round(total).toLocaleString('tr-TR')+'₺':'—'}</td>
         <td>${e.revenue?Math.round(e.revenue).toLocaleString('tr-TR')+'₺':(e.type==='hasat'?'—':'')}</td>
@@ -303,7 +388,7 @@ window.renderEvTab = (field) => {
 
   // ── MALİYET DAĞILIMI (aktif filtreye göre) ──
   const cm={};let tot=0, totRev=0, totProfit=0;
-  filtered.filter(e=>e.cost>0).forEach(e=>{ const t=e.total||(e.cost*(e.qty||1)); cm[e.type]=(cm[e.type]||0)+t; tot+=t; });
+  filtered.filter(e=>e.cost>0).forEach(e=>{ const t=e.total ?? ((e.cost || 0) * (e.qty || 1)); cm[e.type]=(cm[e.type]||0)+t; tot+=t; });
   filtered.filter(e=>e.revenue).forEach(e=>{ totRev+=e.revenue; });
   totProfit = totRev - tot;
   if(cc) cc.innerHTML=Object.keys(cm).length

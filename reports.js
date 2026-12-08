@@ -4,6 +4,7 @@
 
 window.filterEvents = (events, filter) => {
   return (events||[]).filter(e => {
+    if (e.planned) return false;
     if(filter.period === 'all') return true;
     const d = e.date;
     if(filter.period === 'year') return d.startsWith(String(filter.year));
@@ -49,20 +50,20 @@ window.renderRep = async () => {
     window.filterEvents(f.events, filter).forEach(e => allFilteredEvs.push({...e, fn:f.name, fc:f.color, fid:f.id}));
   });
   
-  const totalCost = allFilteredEvs.reduce((s,e)=>s+(e.total||(e.cost*(e.qty||1))),0);
+  const totalCost = allFilteredEvs.reduce((s,e)=>s+((e.total ?? ((e.cost || 0) * (e.qty || 1)))),0);
   const totalRevenue = allFilteredEvs.reduce((s,e)=>s+(e.revenue||0),0);
   const totalProfit = totalRevenue - totalCost;
-  const ta = DB.fields.reduce((s,f)=>s+(f.area||0),0);
+  const ta = DB.fields.reduce((s,f)=>s+window.areaToDecare(f),0);
   
   const byCat = {};
   allFilteredEvs.filter(e=>e.cost>0).forEach(e=>{
-    const t=e.total||(e.cost*(e.qty||1));
+    const t=(e.total ?? ((e.cost || 0) * (e.qty || 1)));
     byCat[e.type]=(byCat[e.type]||0)+t;
   });
 
   const fieldData = await Promise.all(DB.fields.map(async f => {
     const filtEvs = window.filterEvents(f.events, filter);
-    const fc = filtEvs.reduce((c,e)=>c+(e.total||(e.cost*(e.qty||1))),0);
+    const fc = filtEvs.reduce((c,e)=>c+((e.total ?? ((e.cost || 0) * (e.qty || 1)))),0);
     const rev = filtEvs.reduce((c,e)=>c+(e.revenue||0),0);
     const profit = rev - fc;
     const s = await calcSoil(f);
@@ -76,12 +77,12 @@ window.renderRep = async () => {
   for(let m=1;m<=12;m++) monthlyData[m]={cost:0,rev:0,evs:0};
   
   const yearEvs = (filter.period==='all'||filter.period==='year')
-    ? DB.fields.flatMap(f=>(f.events||[]).filter(e=>e.date.startsWith(String(filter.year))))
+    ? DB.fields.flatMap(f=>window.filterEvents(f.events, { period: 'year', year: filter.year }))
     : allFilteredEvs;
   yearEvs.forEach(e=>{
     const m = parseInt(e.date.slice(5,7));
     if(monthlyData[m]){
-      monthlyData[m].cost += e.total||(e.cost*(e.qty||1));
+      monthlyData[m].cost += (e.total ?? ((e.cost || 0) * (e.qty || 1)));
       monthlyData[m].rev += e.revenue||0;
       monthlyData[m].evs++;
     }
@@ -100,11 +101,11 @@ window.renderRep = async () => {
     .sort((a,b)=>b[1].length-a[1].length)
     .slice(0,5);
   
-  const maxMonthCost = Math.max(...Object.values(monthlyData).map(m=>m.cost), 1);
+  const maxMonthAmount = Math.max(...Object.values(monthlyData).flatMap(m=>[m.cost, m.rev]), 1);
   const monthBars = MO.map((name,i)=>{
     const m = monthlyData[i+1];
-    const pct = Math.round(m.cost/maxMonthCost*100);
-    const revPct = m.cost>0?Math.round(m.rev/maxMonthCost*100):0;
+    const pct = Math.round(m.cost/maxMonthAmount*100);
+    const revPct = Math.round(m.rev/maxMonthAmount*100);
     return `<div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:0;gap:2px;">
       <div style="width:100%;height:70px;display:flex;align-items:flex-end;gap:1px;position:relative;">
         ${m.cost>0?`<div style="flex:1;background:var(--red);opacity:.7;border-radius:2px 2px 0 0;height:${pct}%;" title="${Math.round(m.cost).toLocaleString()}₺ maliyet"></div>`:'<div style="flex:1;background:var(--bg3);border-radius:2px;height:4px;align-self:flex-end;"></div>'}
@@ -119,7 +120,7 @@ window.renderRep = async () => {
   <div class="krow" style="margin-bottom:14px;">
     <div class="kpi" style="border-left:3px solid var(--red);"><div class="kpi-l">💸 Toplam Maliyet</div><div class="kpi-v">${Math.round(totalCost).toLocaleString('tr-TR')}</div><div class="kpi-s">₺ · ${getRepLabel()}</div></div>
     <div class="kpi" style="border-left:3px solid var(--green2);"><div class="kpi-l">💰 Toplam Gelir</div><div class="kpi-v">${Math.round(totalRevenue).toLocaleString('tr-TR')}</div><div class="kpi-s">₺</div></div>
-    <div class="kpi" style="border-left:3px solid ${totalProfit>=0?'var(--green2)':'var(--red)'};"><div class="kpi-l">📈 Net Kar/Zarar</div><div class="kpi-v" style="color:${totalProfit>=0?'var(--green2)':'var(--red)'};">${Math.round(totalProfit).toLocaleString('tr-TR')}</div><div class="kpi-s">₺${ta?' · '+(Math.round(totalProfit/ta).toLocaleString())+'₺/birim':''}</div></div>
+    <div class="kpi" style="border-left:3px solid ${totalProfit>=0?'var(--green2)':'var(--red)'};"><div class="kpi-l">📈 Net Kar/Zarar</div><div class="kpi-v" style="color:${totalProfit>=0?'var(--green2)':'var(--red)'};">${Math.round(totalProfit).toLocaleString('tr-TR')}</div><div class="kpi-s">₺${ta?' · '+(Math.round(totalProfit/ta).toLocaleString())+'₺/da':''}</div></div>
     <div class="kpi"><div class="kpi-l">📋 Toplam Kayıt</div><div class="kpi-v">${allFilteredEvs.length}</div><div class="kpi-s">işlem</div></div>
   </div>
   
@@ -166,7 +167,7 @@ window.renderRep = async () => {
     <div class="ct">🔄 Tekrar Eden Kayıt Türleri (En Sık)</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
       ${recurring.map(([type,evs])=>{
-        const totCost = evs.reduce((s,e)=>s+(e.total||(e.cost*(e.qty||1))),0);
+        const totCost = evs.reduce((s,e)=>s+((e.total ?? ((e.cost || 0) * (e.qty || 1)))),0);
         const avgCost = totCost/evs.length;
         const dates = evs.map(e=>e.date).sort();
         const lastDate = dates[dates.length-1];

@@ -13,7 +13,7 @@ function load() {
     RZWB_CACHE: {}, FB_USER: null, FB_MODE: false, SC: {} };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const file of ['constants.js', 'cropData.js', 'utils.js', 'phenology.js', 'soilModel.js']) {
+  for (const file of ['constants.js', 'cropData.js', 'utils.js', 'phenology.js', 'soilModel.js', 'events.js']) {
     if (file === 'utils.js') vm.runInContext('window.agrd = crop => CROP_AGR[crop] || CROP_AGR.default;', ctx);
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
   }
@@ -41,6 +41,37 @@ test('FAZ 11: deep root-zone depletion can trigger irrigation even with a wet su
   assert.ok(result.recommendedMm > 0);
 });
 
+test('irrigation volumes and per-decare doses use the field area in the correct unit', () => {
+  const w = load();
+  const field = { area: 2500, areaUnit: 'm²' };
+  assert.equal(w.parseIrrMm({ qty: 50, unit: 'm3' }, 85, field), 20);
+  assert.equal(w.eventAmounts({ type: 'sulama', unit: 'mm', qty: 20, cost: 3, extra: {} }, field).total, 150);
+  assert.equal(w.eventAmounts({ type: 'gübre', unit: 'kg/da', qty: 4, cost: 15, extra: {} }, field).total, 150);
+  assert.equal(w.eventAmounts({ type: 'gübre', unit: 'kg', qty: 4, cost: 15, extra: {} }, field).total, 60);
+  assert.equal(w.areaToDecare({ area: 1, areaUnit: 'acre' }), 4.0468564224);
+});
+
+test('harvest uses the selected sale unit and labor uses worker-days', () => {
+  const w = load();
+  const labor = w.eventAmounts({ type: 'işçilik', unit: 'toplam', cost: 800, extra: { 'e-wc': 3, 'e-wd': 1.5 } }, {});
+  const harvest = w.eventAmounts({ type: 'hasat', unit: 'toplam', cost: 400,
+    extra: { 'e-hq': 2, 'e-hu': 'ton', 'e-hp': 5000 } }, {});
+  assert.equal(labor.total, 3600);
+  assert.equal(harvest.revenue, 10000);
+  assert.equal(harvest.profit, 9600);
+});
+
+test('effective rainfall rises continuously and soil moisture fractions become mm of water', () => {
+  const w = load();
+  for (const threshold of [5, 15, 30]) {
+    assert.ok(w.calcEffectiveRain(threshold + 0.01) > w.calcEffectiveRain(threshold));
+  }
+  const p = w.getRZWBParams({ soilComposition: { clay: 20, sand: 40, silt: 40 } });
+  assert.equal(p.fcs, 71);
+  assert.equal(p.fcd, 143);
+  assert.equal(p.taw_s, 35);
+});
+
 test('FAZ 11: forecast uses effective rainfall and Kc-adjusted ET0', () => {
   const w = load();
   const field = { id: 'f', crop: 'Buğday', category: 'tahil', soilType: 'tinli', lat: 39, lon: 32 };
@@ -56,9 +87,9 @@ test('FAZ 11: forecast uses effective rainfall and Kc-adjusted ET0', () => {
   };
   const result = w.calcIrrigationNeed(field, s);
   assert.equal(result.futRain7d, 40);
-  assert.equal(result.futEffectiveRain7d, 28);
+  assert.equal(result.futEffectiveRain7d, 34);
   assert.equal(result.futET7d, 5);
-  assert.ok(result.recommendedMm >= 0 && result.recommendedMm <= result.deficitMm);
+  assert.equal(result.recommendedMm, result.deficitMm);
 });
 
 test('FAZ 11: extreme recorded irrigation is warned about but never truncated', () => {
