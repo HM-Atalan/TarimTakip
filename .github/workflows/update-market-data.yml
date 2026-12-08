@@ -1,0 +1,60 @@
+name: Hal fiyatlarını güncelle ve GitHub Pages'e yayınla
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '30 4,10,16,22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages-market-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/cache/restore@v4
+        with:
+          path: market-prices.json
+          key: municipal-market-v1-${{ github.run_id }}
+          restore-keys: municipal-market-v1-
+      - name: Belediye bültenlerini çek
+        id: collect
+        run: npm run market:update
+        continue-on-error: true
+      - uses: actions/cache/save@v4
+        if: steps.collect.outcome == 'success'
+        with:
+          path: market-prices.json
+          key: municipal-market-v1-${{ github.run_id }}
+      - name: Statik site dosyalarını hazırla
+        run: |
+          mkdir _site
+          cp index.html style.css icon.svg market-prices.json _site/
+          for file in *.js; do
+            if [ "$file" != update-market-data.js ]; then
+              cp "$file" _site/
+            fi
+          done
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
